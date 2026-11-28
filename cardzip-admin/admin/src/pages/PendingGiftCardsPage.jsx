@@ -224,8 +224,8 @@ export default function PendingGiftCardsPage() {
                 </label>
                 <div className="decline-box">
                   <label htmlFor="decline-reason">Reason for rejection:</label>
-                  <input id="decline-reason" type="text" maxLength="500" placeholder="Explain why this trade is being rejected" value={declineReason} onChange={(event) => setDeclineReason(event.target.value)} />
-                  {!declineReason.trim() && <small>Enter a reason to enable rejection.</small>}
+                  <input id="decline-reason" type="text" maxLength="500" required aria-invalid={!declineReason.trim()} aria-describedby={!declineReason.trim() ? 'decline-reason-required' : undefined} placeholder="Explain why this trade is being rejected" value={declineReason} onChange={(event) => setDeclineReason(event.target.value)} />
+                  {!declineReason.trim() && <small id="decline-reason-required" className="pending-gc-required-note" role="status">A rejection reason is required. Enter a reason to enable Reject.</small>}
                 </div>
                 <p role="note">Approval credits the final naira payout to the customer’s Cardzip wallet. It does not initiate a bank transfer.</p>
                 {reviewError && <p className="wallet-notice error" role="alert">{reviewError}</p>}

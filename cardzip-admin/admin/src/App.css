@@ -4346,6 +4346,12 @@ html, body, #root {
   overflow-wrap: anywhere;
 }
 
+.pending-gc-required-note {
+  color: #b42335;
+  font-size: 12px;
+  font-weight: 650;
+}
+
 .pending-gc-confirm-actions {
   display: flex;
   justify-content: flex-end;
