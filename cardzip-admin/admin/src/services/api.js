@@ -107,6 +107,7 @@ export const adminApi = {
     body,
     headers: withdrawalAccessHeaders(passkeyAccessToken),
   }),
+  administrators: (query = '') => apiRequest(`/admin/administrators${query}`),
   resetAdministratorPassword: (body) => apiRequest('/admin/administrators/reset-password', { method: 'POST', body }),
   tasks: (query = '') => apiRequest(`/admin/tasks${query}`),
   createTask: (body) => apiRequest('/admin/tasks', { method: 'POST', body }),

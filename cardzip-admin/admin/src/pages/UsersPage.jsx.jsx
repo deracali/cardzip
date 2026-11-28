@@ -11,7 +11,10 @@ const kycLabels = {
   rejected: 'Rejected',
 }
 
-const naira = (amount) => `₦${Number(amount || 0).toLocaleString('en-NG')}`
+const formatWalletBalance = (amount, currency = 'NGN') => new Intl.NumberFormat('en-NG', {
+  style: 'currency',
+  currency: currency || 'NGN',
+}).format(Number(amount || 0))
 const kycFilterOptions = [
   { value: '', label: 'KYC: All' },
   { value: 'not_submitted', label: 'Not submitted' },
@@ -32,7 +35,7 @@ function exportUsers(users) {
     user.name,
     user.email,
     kycLabels[user.kyc?.status] || 'Not submitted',
-    naira(user.walletBalance),
+    formatWalletBalance(user.walletBalance, user.walletCurrency),
     new Date(user.createdAt).toLocaleDateString(),
   ])
   const csv = [columns, ...rows]
@@ -150,7 +153,7 @@ export default function UsersPage({ onViewUser }) {
                   <tr key={user._id}>
                     <td><div className="user-info-cell"><div className="user-avatar">{user.name.split(' ').map((name) => name[0]).join('').slice(0, 2)}</div><div className="user-meta"><span className="user-name">{user.name}</span><span className="user-tag">{user.referralCode || 'No referral code'} · {user.email}</span></div></div></td>
                     <td><span className={`badge-kyc ${status}`}>{status === 'approved' ? <CheckCircle2 size={12} /> : status === 'pending' ? <Clock size={12} /> : status === 'rejected' ? <XCircle size={12} /> : null}{kycLabels[status] || status}</span></td>
-                    <td className="wallet-balance">{naira(user.walletBalance)}</td>
+                    <td className="wallet-balance">{formatWalletBalance(user.walletBalance, user.walletCurrency)}</td>
                     <td className="joined-date">{new Date(user.createdAt).toLocaleDateString()}</td>
                     <td className="text-right"><button type="button" className="btn-open-user" onClick={() => onViewUser?.(user._id)}>Open →</button></td>
                   </tr>

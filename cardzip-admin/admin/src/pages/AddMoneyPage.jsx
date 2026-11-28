@@ -192,7 +192,7 @@ function AddMoneyPage({ canReverse = false }) {
                 <th>Reference</th>
                 <th>Customer</th>
                 <th>Amount</th>
-                <th>VAT</th>
+                <th>Processing Fee</th>
                 <th>Total Charged</th>
                 <th>Channel</th>
                 <th>Provider Fee</th>
@@ -215,8 +215,8 @@ function AddMoneyPage({ canReverse = false }) {
                     <small className="add-money-email">{payment.user?.email || '—'}</small>
                   </td>
                   <td>{formatCurrency(payment.amount, payment.currency)}</td>
-                  <td>{formatCurrency(payment.vatAmount, payment.currency)}</td>
-                  <td>{formatCurrency(Number(payment.amount || 0) + Number(payment.vatAmount || 0), payment.currency)}</td>
+                  <td>{formatCurrency(payment.processingFee ?? payment.vatAmount, payment.currency)}</td>
+                  <td>{formatCurrency(Number(payment.amount || 0) + Number(payment.processingFee ?? payment.vatAmount ?? 0), payment.currency)}</td>
                   <td>{payment.channel || 'Paystack'}</td>
                   <td>{payment.providerFee == null ? '—' : formatCurrency(payment.providerFee, payment.currency)}</td>
                   <td>

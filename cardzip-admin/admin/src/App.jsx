@@ -45,6 +45,8 @@ function App() {
   const [selectedUserId, setSelectedUserId] = useState(null)
   const [selectedStoreOrder, setSelectedStoreOrder] = useState(null)
   const [showForgotPassword, setShowForgotPassword] = useState(false)
+  const [pendingRequestCounts, setPendingRequestCounts] = useState(null)
+  const [notificationError, setNotificationError] = useState('')
 
   useEffect(() => {
     if (!getAdminToken()) return
@@ -60,6 +62,8 @@ function App() {
   const handleLogin = (session) => {
     setAdminToken(session.token)
     setAdmin({ ...session.admin, totalUsers: null })
+    setPendingRequestCounts(null)
+    setNotificationError('')
     setActiveTab(session.admin.visiblePages?.[0] || (session.admin.role === 'staff' ? 'My Tasks' : 'Overview'))
     adminApi.profile()
       .then((result) => {
@@ -74,7 +78,52 @@ function App() {
     setAdminToken(null)
     setAdmin(null)
     setActiveTab('Overview')
+    setPendingRequestCounts(null)
+    setNotificationError('')
   }
+
+  const adminId = admin?.id
+  const canLoadPendingRequestCounts = admin?.role !== 'staff' || admin.visiblePages?.includes('Overview')
+
+  useEffect(() => {
+    if (!adminId || !canLoadPendingRequestCounts) return undefined
+
+    let active = true
+    let requestInFlight = false
+    const loadPendingRequestCounts = async () => {
+      if (requestInFlight) return
+      requestInFlight = true
+      try {
+        const result = await adminApi.overview()
+        const giftCardsPending = Number(result.data?.stats?.giftCards?.pending)
+        const withdrawalsPending = Number(result.data?.stats?.pendingWithdrawals)
+        if (!Number.isFinite(giftCardsPending) || giftCardsPending < 0
+          || !Number.isFinite(withdrawalsPending) || withdrawalsPending < 0) {
+          throw new Error('The pending request counts were missing or invalid.')
+        }
+        if (active) {
+          setPendingRequestCounts({
+            giftCards: giftCardsPending,
+            withdrawals: withdrawalsPending,
+          })
+          setNotificationError('')
+        }
+      } catch (error) {
+        if (active) setNotificationError(error instanceof Error ? error.message : 'An unexpected error occurred.')
+      } finally {
+        requestInFlight = false
+      }
+    }
+
+    void loadPendingRequestCounts()
+    const intervalId = window.setInterval(loadPendingRequestCounts, 60_000)
+    window.addEventListener('focus', loadPendingRequestCounts)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', loadPendingRequestCounts)
+    }
+  }, [adminId, canLoadPendingRequestCounts])
 
   const renderPage = () => {
     switch (activeTab) {
@@ -140,7 +189,11 @@ function App() {
       case 'Pending Gift Card Reviews':
         return <PendingGiftCardsPage />
       case 'Staff':
-        return <StaffPage />
+        return <StaffPage key={activeTab} section="staff" />
+      case 'Staff Tasks':
+        return <StaffPage key={activeTab} section="tasks" />
+      case 'Staff Attendance':
+        return <StaffPage key={activeTab} section="attendance" />
       case 'Admin Management':
         return admin.role === 'superadmin'
           ? <AdminManagementPage />
@@ -175,6 +228,8 @@ function App() {
   }
 
   // 2. Show main dashboard when authenticated
+  const visiblePendingRequestCounts = canLoadPendingRequestCounts ? pendingRequestCounts : null
+  const visibleNotificationError = canLoadPendingRequestCounts ? notificationError : ''
   return (
     <div className="app-container">
       <Sidebar
@@ -187,15 +242,21 @@ function App() {
         }
         setActiveTab={setActiveTab}
         admin={admin}
+        pendingRequestCounts={visiblePendingRequestCounts}
         onLogout={handleLogout}
       />
       <div className="main-wrapper">
         <Header
           onExport={() => window.print()}
           onQuickAction={() => setActiveTab(admin.role === 'staff' ? 'My Tasks' : 'Withdrawals')}
+          pendingRequestCounts={visiblePendingRequestCounts}
+          notificationError={visibleNotificationError}
+          onNavigate={setActiveTab}
+          canViewPendingGiftCards={admin.role !== 'staff' || admin.visiblePages?.includes('Pending Gift Card Reviews')}
+          canViewWithdrawals={admin.role !== 'staff' || admin.visiblePages?.includes('Withdrawals')}
         />
         <main className="dashboard-content">
-          {admin.role !== 'staff' || admin.visiblePages?.includes(activeTab) || (activeTab === 'KYC Reviews' && admin.visiblePages?.includes('Users')) || (activeTab === 'User Details' && admin.visiblePages?.includes('Users')) || activeTab === 'My Tasks' || (activeTab === 'Order Details' && Boolean(selectedStoreOrder))
+          {admin.role !== 'staff' || admin.visiblePages?.includes(activeTab) || (['Staff', 'Staff Tasks', 'Staff Attendance'].includes(activeTab) && admin.visiblePages?.includes('Staff')) || (activeTab === 'KYC Reviews' && admin.visiblePages?.includes('Users')) || (activeTab === 'User Details' && admin.visiblePages?.includes('Users')) || activeTab === 'My Tasks' || (activeTab === 'Order Details' && Boolean(selectedStoreOrder))
             ? renderPage()
             : <div className="section-card"><h2>Access restricted</h2><p>Your administrator has not assigned this page to your staff account.</p></div>}
         </main>

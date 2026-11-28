@@ -80,26 +80,33 @@ const loadAttendanceReport = async (from, to) => {
   return { records, stats }
 }
 
-const loadStaffManagementData = async (page, search, attendanceFrom, attendanceTo) => {
+const loadStaffManagementData = async (section, page, search, attendanceFrom, attendanceTo) => {
   const params = new URLSearchParams({ page: String(page), limit: '20' })
   if (search.trim()) params.set('search', search.trim())
+  const includeStaff = section === 'staff'
+  const includeTasks = section === 'tasks'
+  const includeAttendance = section === 'attendance'
   const [staffResult, staffOptions, taskRows, pendingTradeRows, orderRows, supportRows, attendanceResult] = await Promise.all([
-    adminApi.staff(`?${params.toString()}`),
-    loadActiveStaff(),
-    loadAllPages((currentPage) => adminApi.tasks(`?page=${currentPage}&limit=100`), (result) => result.data),
-    loadAllPages((currentPage) => adminApi.pendingGiftCardTrades(`?page=${currentPage}&limit=50`), (result) => result.data),
-    loadAllPages(
+    includeStaff
+      ? adminApi.staff(`?${params.toString()}`)
+      : Promise.resolve({ data: [], pagination: { page: 1, totalPages: 1, totalItems: 0 } }),
+    includeStaff || includeTasks ? loadActiveStaff() : Promise.resolve([]),
+    includeTasks ? loadAllPages((currentPage) => adminApi.tasks(`?page=${currentPage}&limit=100`), (result) => result.data) : Promise.resolve([]),
+    includeTasks ? loadAllPages((currentPage) => adminApi.pendingGiftCardTrades(`?page=${currentPage}&limit=50`), (result) => result.data) : Promise.resolve([]),
+    includeTasks ? loadAllPages(
       (currentPage) => adminApi.storeDashboard(`?page=${currentPage}&limit=50`),
       (result) => result.data?.orders,
       (result) => result.data?.pagination,
-    ),
-    loadAllPages((currentPage) => adminApi.supportRequests(`?page=${currentPage}&limit=200`), (result) => result.data),
-    loadAttendanceReport(attendanceFrom, attendanceTo),
+    ) : Promise.resolve([]),
+    includeTasks ? loadAllPages((currentPage) => adminApi.supportRequests(`?page=${currentPage}&limit=200`), (result) => result.data) : Promise.resolve([]),
+    includeAttendance
+      ? loadAttendanceReport(attendanceFrom, attendanceTo)
+      : Promise.resolve({ records: [], stats: { presentToday: 0, absent: 0, notClockedIn: 0 } }),
   ])
   return { staffResult, staffOptions, taskRows, pendingTradeRows, orderRows, supportRows, attendanceResult }
 }
 
-export default function StaffManagementPage() {
+export default function StaffManagementPage({ section = 'staff' }) {
   const [staff, setStaff] = useState([])
   const [activeStaff, setActiveStaff] = useState([])
   const [tasks, setTasks] = useState([])
@@ -128,7 +135,7 @@ export default function StaffManagementPage() {
   const load = async (page = pagination.page) => {
     try {
       const { staffResult, staffOptions, taskRows, pendingTradeRows, orderRows, supportRows, attendanceResult } =
-        await loadStaffManagementData(page, search, attendanceFrom, attendanceTo)
+        await loadStaffManagementData(section, page, search, attendanceFrom, attendanceTo)
       setError('')
       setStaff(staffResult.data)
       setPagination(staffResult.pagination)
@@ -150,7 +157,7 @@ export default function StaffManagementPage() {
     let mounted = true
     const from = getLagosToday()
     const to = getLagosToday()
-    loadStaffManagementData(1, '', from, to)
+    loadStaffManagementData(section, 1, '', from, to)
       .then(({ staffResult, staffOptions, taskRows, pendingTradeRows, orderRows, supportRows, attendanceResult }) => {
         if (!mounted) return
         setStaff(staffResult.data)
@@ -171,7 +178,7 @@ export default function StaffManagementPage() {
         if (mounted) setLoading(false)
       })
     return () => { mounted = false }
-  }, [])
+  }, [section])
 
   const refresh = (page = pagination.page) => {
     setLoading(true)
@@ -356,26 +363,38 @@ export default function StaffManagementPage() {
     }
   }
 
+  const pageTitle = section === 'tasks' ? 'Staff task management' : section === 'attendance' ? 'Staff attendance' : 'Staff accounts'
+  const pageDescription = section === 'tasks'
+    ? 'Assign work and track staff task progress.'
+    : section === 'attendance'
+      ? 'Review staff clock-in, clock-out, and attendance records.'
+      : 'Create staff accounts and manage page access.'
+
   return (
     <section className="staff-page">
       <header className="page-header">
-        <div><h1 className="page-title">Staff & task management</h1><p className="page-subtitle">Create staff accounts, grant page access, and assign tracked tasks.</p></div>
-        <button className="btn-primary" type="button" onClick={() => { setEditing(null); setForm(emptyStaffForm); setModalOpen(true) }}>
+        <div><h1 className="page-title">{pageTitle}</h1><p className="page-subtitle">{pageDescription}</p></div>
+        {section === 'staff' && <button className="btn-primary" type="button" onClick={() => { setEditing(null); setForm(emptyStaffForm); setModalOpen(true) }}>
           <UserPlus size={15} /> Add staff
-        </button>
+        </button>}
       </header>
       {error && <p role="alert" className="form-error">{error}</p>}
 
-      <div className="staff-stats-grid">
+      {section === 'staff' && <div className="staff-stats-grid">
         <div className="stat-card"><span className="stat-label">Total staff</span><span className="stat-value">{pagination.totalItems}</span></div>
         <div className="stat-card"><span className="stat-label">Active staff</span><span className="stat-value">{activeCount}</span></div>
+      </div>}
+      {section === 'tasks' && <div className="staff-stats-grid">
+        <div className="stat-card"><span className="stat-label">Active staff</span><span className="stat-value">{activeCount}</span></div>
         <div className="stat-card"><span className="stat-label">Open tasks</span><span className="stat-value">{tasks.filter((item) => ['todo', 'in_progress'].includes(item.status)).length}</span></div>
+      </div>}
+      {section === 'attendance' && <div className="staff-stats-grid">
         <div className="stat-card"><span className="stat-label">Clocked in today</span><span className="stat-value">{attendanceStats.presentToday}</span></div>
         <div className="stat-card"><span className="stat-label">Absent in period</span><span className="stat-value">{attendanceStats.absent}</span></div>
         <div className="stat-card"><span className="stat-label">Not clocked in today</span><span className="stat-value">{attendanceStats.notClockedIn}</span></div>
-      </div>
+      </div>}
 
-      <div className="section-card">
+      {section === 'staff' && <div className="section-card">
         <div className="card-header flex-between">
           <h3>Staff accounts</h3>
           <form className="search-box-sm" onSubmit={(event) => { event.preventDefault(); setSearching(true); Promise.resolve(refresh(1)).finally(() => setSearching(false)) }}>
@@ -410,9 +429,9 @@ export default function StaffManagementPage() {
           <span>Page {pagination.page} of {pagination.totalPages}</span>
           <button type="button" disabled={pagination.page >= pagination.totalPages || loading} onClick={() => refresh(pagination.page + 1)}>Next</button>
         </div>
-      </div>
+      </div>}
 
-      <section className="section-card staff-attendance-card">
+      {section === 'attendance' && <section className="section-card staff-attendance-card">
         <div className="card-header staff-attendance-header">
           <div><h3>Staff attendance</h3><p>Clock-in, clock-out and completed-day absences · Africa/Lagos</p></div>
           <form className="staff-attendance-period" onSubmit={(event) => { event.preventDefault(); setAttendancePage(1); setSearching(true); Promise.resolve(refresh(1)).finally(() => setSearching(false)) }}>
@@ -445,9 +464,9 @@ export default function StaffManagementPage() {
           <span>Page {attendancePage} of {attendanceTotalPages} · {attendance.length} records</span>
           <button type="button" disabled={attendancePage >= attendanceTotalPages || loading} onClick={() => setAttendancePage((page) => page + 1)}>Next</button>
         </div>
-      </section>
+      </section>}
 
-      <div className="section-card staff-assignment-card">
+      {section === 'tasks' && <div className="section-card staff-assignment-card">
         <div className="card-header"><h3>Assign a task</h3></div>
         <form className="modal-body staff-assignment-form" onSubmit={submitTask}>
           <label>Assignment type
@@ -503,9 +522,9 @@ export default function StaffManagementPage() {
             </tr>)}</tbody>
           </table>
         </div>
-      </div>
+      </div>}
 
-      {modalOpen && <div className="modal-backdrop staff-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false) }}><section className="modal-content staff-modal-content" role="dialog" aria-modal="true" aria-labelledby="staff-dialog-title">
+      {section === 'staff' && modalOpen && <div className="modal-backdrop staff-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false) }}><section className="modal-content staff-modal-content" role="dialog" aria-modal="true" aria-labelledby="staff-dialog-title">
         <header className="modal-header staff-modal-header"><div><span>TEAM MANAGEMENT</span><h3 id="staff-dialog-title">{editing ? 'Edit staff access' : 'Create staff account'}</h3><p>Set up a secure account and choose which admin pages this staff member can access.</p></div><button className="btn-close" type="button" aria-label="Close" onClick={() => setModalOpen(false)}><X size={18} /></button></header>
         <form className="modal-body staff-modal-form" onSubmit={submitStaff}>
           {error && <p className="form-error staff-modal-error" role="alert">{error}</p>}

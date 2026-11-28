@@ -17,8 +17,10 @@ import { initializeWalletFundingApi, verifyWalletFundingApi } from '../../../ser
 import { isDefinitivePaystackFailure, openPaystackCheckout, verifyPaystackUntilSettled } from '../../../services/api/paystackFlow';
 
 const configuredCallbackUrl = process.env.EXPO_PUBLIC_PAYSTACK_CALLBACK_URL?.trim();
-const WALLET_FUNDING_VAT_RATE = 0.075;
-const WALLET_FUNDING_VAT = 100;
+const WALLET_FUNDING_PROCESSING_RATE = 0.015;
+const WALLET_FUNDING_FIXED_FEE = 100;
+const WALLET_FUNDING_FIXED_FEE_WAIVER_THRESHOLD = 2500;
+const WALLET_FUNDING_PROCESSING_FEE_CAP = 2000;
 
 export default function AddMoneyScreen() {
   const router = useRouter();
@@ -33,8 +35,14 @@ export default function AddMoneyScreen() {
   const [successfulAmount, setSuccessfulAmount] = useState(0);
   const numericAmount = Number(amount);
   const hasValidAmount = Number.isSafeInteger(numericAmount) && numericAmount >= 100 && numericAmount <= 5000000;
-  const vatAmount = hasValidAmount ? Math.round(numericAmount * WALLET_FUNDING_VAT_RATE) + WALLET_FUNDING_VAT : 0;
-  const totalAmount = numericAmount + vatAmount;
+  const processingFee = hasValidAmount
+    ? Math.min(
+      Math.round(numericAmount * WALLET_FUNDING_PROCESSING_RATE)
+        + (numericAmount < WALLET_FUNDING_FIXED_FEE_WAIVER_THRESHOLD ? 0 : WALLET_FUNDING_FIXED_FEE),
+      WALLET_FUNDING_PROCESSING_FEE_CAP,
+    )
+    : 0;
+  const totalAmount = numericAmount + processingFee;
 
   const verifyPayment = useCallback(async (paymentReference: string, paidAmount: number) => {
     if (!token) throw new Error('Sign in before funding your wallet.');
@@ -138,8 +146,8 @@ export default function AddMoneyScreen() {
                 <Text style={styles.fundingCostValue}>₦{numericAmount.toLocaleString('en-NG')}</Text>
               </View>
               <View style={styles.fundingCostRow}>
-                <Text style={styles.fundingCostLabel}>VAT</Text>
-                <Text style={styles.fundingCostValue}>₦{vatAmount.toLocaleString('en-NG')}</Text>
+                <Text style={styles.fundingCostLabel}>Paystack processing fee</Text>
+                <Text style={styles.fundingCostValue}>₦{processingFee.toLocaleString('en-NG')}</Text>
               </View>
               <View style={[styles.fundingCostRow, styles.fundingTotalRow]}>
                 <Text style={styles.fundingTotalLabel}>Total to pay</Text>

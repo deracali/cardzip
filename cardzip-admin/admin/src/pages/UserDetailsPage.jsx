@@ -11,6 +11,11 @@ const kycLabels = {
   rejected: 'Rejected',
 }
 
+const formatWalletBalance = (amount, currency = 'NGN') => new Intl.NumberFormat('en-NG', {
+  style: 'currency',
+  currency: currency || 'NGN',
+}).format(Number(amount || 0))
+
 export default function UserDetailsPage({ userId, onBack }) {
   const [userState, setUserState] = useState({ userId: null, user: null, error: '' })
   const [saving, setSaving] = useState(false)
@@ -79,7 +84,7 @@ export default function UserDetailsPage({ userId, onBack }) {
       </div>
 
       <div className="user-stats-grid">
-        <div className="stat-card"><span className="stat-label">Wallet Balance</span><span className="stat-value">₦{Number(user.walletBalance || 0).toLocaleString('en-NG')}</span><span className="stat-sub">{user.walletCurrency || 'NGN'}</span></div>
+        <div className="stat-card"><span className="stat-label">Wallet Balance</span><span className="stat-value">{formatWalletBalance(user.walletBalance, user.walletCurrency)}</span><span className="stat-sub">{user.walletCurrency || 'NGN'}</span></div>
         <div className="stat-card"><span className="stat-label">KYC Document</span><span className="stat-value">{user.kyc?.documentType || 'Not submitted'}</span><KycDocumentNumber userId={user._id} documentLastFour={user.kyc?.documentLastFour} /></div>
         <div className="stat-card"><span className="stat-label">KYC Submitted</span><span className="stat-value">{user.kyc?.submittedAt ? new Date(user.kyc.submittedAt).toLocaleDateString() : '—'}</span><span className="stat-sub">{user.kyc?.legalName || 'No legal name submitted'}</span></div>
       </div>

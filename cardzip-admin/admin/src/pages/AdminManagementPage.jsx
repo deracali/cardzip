@@ -1,9 +1,22 @@
-import { useState } from 'react'
-import { KeyRound, UserPlus } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { KeyRound, RefreshCw, UserPlus, Users } from 'lucide-react'
 import { adminApi } from '../services/api'
 
 const emptyCreateForm = { name: '', email: '', password: '', confirmPassword: '', passkey: '' }
 const emptyResetForm = { email: '', currentPassword: '', newPassword: '', confirmPassword: '' }
+
+const fetchAdministrators = async () => {
+  const accounts = []
+  let page = 1
+  let hasNextPage = true
+  while (hasNextPage) {
+    const result = await adminApi.administrators(`?page=${page}&limit=100`)
+    accounts.push(...(Array.isArray(result.data) ? result.data : []))
+    hasNextPage = page < Math.max(1, Number(result.pagination?.totalPages) || 1)
+    page += 1
+  }
+  return accounts
+}
 
 export default function AdminManagementPage() {
   const [createForm, setCreateForm] = useState(emptyCreateForm)
@@ -14,6 +27,38 @@ export default function AdminManagementPage() {
   const [resetMessage, setResetMessage] = useState('')
   const [creating, setCreating] = useState(false)
   const [resetting, setResetting] = useState(false)
+  const [administrators, setAdministrators] = useState([])
+  const [accountsLoading, setAccountsLoading] = useState(true)
+  const [accountsError, setAccountsError] = useState('')
+
+  const refreshAdministrators = useCallback(async () => {
+    setAccountsLoading(true)
+    setAccountsError('')
+    try {
+      setAdministrators(await fetchAdministrators())
+      return true
+    } catch (requestError) {
+      setAccountsError(requestError.message)
+      return false
+    } finally {
+      setAccountsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    let mounted = true
+    fetchAdministrators()
+      .then((accounts) => {
+        if (mounted) setAdministrators(accounts)
+      })
+      .catch((requestError) => {
+        if (mounted) setAccountsError(requestError.message)
+      })
+      .finally(() => {
+        if (mounted) setAccountsLoading(false)
+      })
+    return () => { mounted = false }
+  }, [])
 
   const updateCreateForm = (event) => {
     const { name, value } = event.target
@@ -48,6 +93,7 @@ export default function AdminManagementPage() {
       }, passkeyAccessToken)
       setCreateForm(emptyCreateForm)
       setCreateMessage('Administrator account created.')
+      await refreshAdministrators()
     } catch (requestError) {
       setCreateError(requestError.message)
     } finally {
@@ -119,6 +165,35 @@ export default function AdminManagementPage() {
             <UserPlus size={16} /> {creating ? 'Verifying and creating…' : 'Create administrator'}
           </button>
         </form>
+      </section>
+
+      <section className="section-card">
+        <div className="card-header flex-between">
+          <h2><Users size={18} /> Administrator accounts</h2>
+          <button className="btn-secondary" type="button" onClick={() => void refreshAdministrators()} disabled={accountsLoading}>
+            <RefreshCw size={14} className={accountsLoading ? 'staff-spin' : ''} /> Refresh
+          </button>
+        </div>
+        <p>Administrator accounts created for this Cardzip dashboard.</p>
+        {accountsError && <p role="alert" className="form-error">{accountsError}</p>}
+        {accountsLoading ? <p>Loading administrator accounts…</p> : (
+          <div className="table-responsive">
+            <table className="staff-table">
+              <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Created</th></tr></thead>
+              <tbody>
+                {administrators.map((account) => (
+                  <tr key={account.id}>
+                    <td className="font-bold">{account.name}</td>
+                    <td>{account.email}</td>
+                    <td>{account.isActive ? 'Active' : 'Suspended'}</td>
+                    <td>{account.createdAt ? new Date(account.createdAt).toLocaleDateString('en-NG') : '—'}</td>
+                  </tr>
+                ))}
+                {!administrators.length && <tr><td colSpan="4">No administrator accounts have been created yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section className="section-card">

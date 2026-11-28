@@ -18,7 +18,7 @@ const Colors = {
 /**
  * Custom TabBar Component that replaces Expo Router's default bar
  */
-function CustomTabBar({ state, descriptors, navigation, esimEnabled }: CustomTabBarProps & { esimEnabled: boolean }) {
+function CustomTabBar({ state, descriptors, emitter, navigateToTab, esimEnabled }: CustomTabBarProps & { esimEnabled: boolean }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
@@ -98,14 +98,14 @@ function CustomTabBar({ state, descriptors, navigation, esimEnabled }: CustomTab
         };
 
         const onPress = () => {
-          const event = navigation.emit({
+          const event = emitter.emit({
             type: 'tabPress',
             target: route.key,
             canPreventDefault: true,
           });
 
           if (!focused && !event.defaultPrevented) {
-            navigation.navigate(route.name);
+            navigateToTab(route.key);
           }
         };
 

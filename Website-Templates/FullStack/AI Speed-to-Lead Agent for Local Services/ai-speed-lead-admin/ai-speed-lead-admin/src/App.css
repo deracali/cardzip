@@ -1,0 +1,912 @@
+/* ==========================================================================
+   1. GLOBAL RESET
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100vh;
+  background-color: #09090b;
+  color: #f8fafc;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+}
+
+/* ==========================================================================
+   2. APP SHELL & LAYOUT WRAPPERS
+   ========================================================================== */
+.app-container {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  background-color: #09090b;
+}
+
+/* Fixed Sidebar Width */
+.sidebar,
+.lex-sidebar {
+  width: 80px; /* Adjust to match your Sidebar component width */
+  height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  background-color: #0d0d11;
+  border-right: 1px solid #1a1a20;
+}
+
+/* Main Area Beside Fixed Sidebar */
+.main-wrapper {
+  margin-left: 80px; /* Same width as Sidebar */
+  width: calc(100% - 80px);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #09090b;
+}
+
+/* Overview Page Inner Padding */
+.overview-page {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   3. GRID & SECTION LAYOUTS
+   ========================================================================== */
+.dashboard-section {
+  width: 100%;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  width: 100%;
+  align-items: start;
+}
+
+.grid-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  width: 100%;
+}
+
+/* ==========================================================================
+   4. CARD HEADER OVERRIDES (TITLE & SUBTITLE)
+   ========================================================================== */
+.dashboard-card {
+  background-color: #121214;
+  border: 1px solid #1c1c20;
+  border-radius: 12px;
+  padding: 20px;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.dashboard-card .card-header {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  margin-bottom: 16px !important;
+  width: 100% !important;
+}
+
+.dashboard-card .card-title {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  margin: 0 0 4px 0 !important;
+  line-height: 1.3 !important;
+  display: block !important;
+  white-space: normal !important;
+}
+
+.dashboard-card .card-subtitle {
+  font-size: 11px !important;
+  color: #71717a !important;
+  margin: 0 !important;
+  line-height: 1.4 !important;
+  display: block !important;
+  white-space: normal !important;
+}
+
+/* Responsiveness */
+@media (max-width: 1100px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+
+
+
+
+/* Container Layout */
+.tenants-page {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Page Header */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.page-subtitle {
+  font-size: 13px;
+  color: #71717a;
+}
+
+/* Primary Button */
+.btn-primary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.btn-primary:hover {
+  background-color: #1d4ed8;
+}
+
+/* Search & Filter Bar */
+.table-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  background-color: #121214;
+  border: 1px solid #1c1c20;
+  border-radius: 8px;
+  padding: 0 12px;
+  flex: 1;
+  max-width: 380px;
+}
+
+.search-icon {
+  color: #71717a;
+  margin-right: 8px;
+}
+
+.search-box input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 13px;
+  height: 38px;
+  width: 100%;
+}
+
+.filter-box {
+  display: flex;
+  align-items: center;
+  background-color: #121214;
+  border: 1px solid #1c1c20;
+  border-radius: 8px;
+  padding: 0 12px;
+}
+
+.filter-icon {
+  color: #71717a;
+  margin-right: 6px;
+}
+
+.filter-box select {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #a1a1aa;
+  font-size: 13px;
+  height: 38px;
+  cursor: pointer;
+}
+
+/* Table Card Container */
+.table-container {
+  background-color: #121214;
+  border: 1px solid #1c1c20;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.tenants-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.tenants-table th {
+  background-color: #18181b;
+  color: #71717a;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 14px 20px;
+  border-bottom: 1px solid #1c1c20;
+}
+
+.tenants-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid #1c1c20;
+  color: #e4e4e7;
+  vertical-align: middle;
+}
+
+.tenants-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tenants-table tbody tr:hover {
+  background-color: #18181b;
+}
+
+/* Tenant Info Column */
+.tenant-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.tenant-name {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.tenant-email {
+  font-size: 11px;
+  color: #71717a;
+  margin-top: 2px;
+}
+
+/* Badges */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-badge.active {
+  background-color: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.status-badge.warning {
+  background-color: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+.status-badge.inactive {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+/* Channel Icons */
+.channel-icons {
+  display: flex;
+  gap: 6px;
+}
+
+.channel-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background-color: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  color: #a1a1aa;
+}
+
+/* Utilities */
+.text-right { text-align: right; }
+.font-semibold { font-weight: 600; }
+.text-emerald { color: #10b981; }
+.text-muted { color: #71717a; }
+
+.icon-btn {
+  background: transparent;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.icon-btn:hover {
+  color: #ffffff;
+  background-color: #27272a;
+}
+
+
+
+
+
+.costs-page {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.timeframe-selector {
+  display: flex;
+  background-color: #121214;
+  border: 1px solid #1c1c20;
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.timeframe-selector button {
+  background: transparent;
+  border: none;
+  color: #71717a;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.timeframe-selector button.active {
+  background-color: #27272a;
+  color: #ffffff;
+}
+
+/* Metric Grid */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+.metric-card {
+  background-color: #121214;
+  border: 1px solid #1c1c20;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.metric-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #71717a;
+  font-weight: 500;
+}
+
+.icon-wrapper {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-wrapper.green { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+.icon-wrapper.yellow { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+.icon-wrapper.purple { background: rgba(168, 85, 247, 0.1); color: #a855f7; }
+.icon-wrapper.blue { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+
+.metric-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.metric-change.positive {
+  font-size: 12px;
+  color: #10b981;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.metric-subtext {
+  font-size: 12px;
+  color: #71717a;
+}
+
+/* Table Styles */
+.table-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #1c1c20;
+}
+
+.table-header h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.costs-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.costs-table th {
+  background-color: #18181b;
+  color: #71717a;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 14px 20px;
+  border-bottom: 1px solid #1c1c20;
+}
+
+.costs-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid #1c1c20;
+  color: #e4e4e7;
+}
+
+.costs-table tbody tr:hover {
+  background-color: #18181b;
+}
+
+
+
+
+.queue-page {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-secondary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #18181b;
+  border: 1px solid #27272a;
+  color: #e4e4e7;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background-color: #27272a;
+}
+
+/* Queue Stats Bar */
+.queue-stats-bar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background-color: #121214;
+  border: 1px solid #1c1c20;
+  font-size: 13px;
+  color: #a1a1aa;
+}
+
+.stat-pill strong { color: #ffffff; }
+
+.stat-pill.pending svg { color: #f59e0b; }
+.stat-pill.processing svg { color: #3b82f6; }
+.stat-pill.completed svg { color: #10b981; }
+.stat-pill.failed svg { color: #ef4444; }
+
+.spin {
+  animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+  100% { transform: rotate(360deg); }
+}
+
+/* Queue Table Styling */
+.queue-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.queue-table th {
+  background-color: #18181b;
+  color: #71717a;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 14px 20px;
+  border-bottom: 1px solid #1c1c20;
+}
+
+.queue-table td {
+  padding: 14px 20px;
+  border-bottom: 1px solid #1c1c20;
+  color: #e4e4e7;
+  vertical-align: middle;
+}
+
+.font-mono {
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.payload-code {
+  background-color: #18181b;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 11px;
+  color: #a1a1aa;
+  display: inline-block;
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Status Tags */
+.status-tag {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.status-tag.pending { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+.status-tag.processing { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+.status-tag.completed { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+.status-tag.failed { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+/* Action Buttons */
+.action-group {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.btn-action {
+  background: #18181b;
+  border: 1px solid #27272a;
+  color: #a1a1aa;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn-action.retry:hover { color: #10b981; border-color: #10b981; }
+.btn-action.delete:hover { color: #ef4444; border-color: #ef4444; }
+
+
+
+
+
+.logs-page {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.channel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #18181b;
+  border: 1px solid #27272a;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #a1a1aa;
+  text-transform: capitalize;
+}
+
+.logs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.logs-table th {
+  background-color: #18181b;
+  color: #71717a;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 14px 20px;
+  border-bottom: 1px solid #1c1c20;
+}
+
+.logs-table td {
+  padding: 14px 20px;
+  border-bottom: 1px solid #1c1c20;
+  color: #e4e4e7;
+  vertical-align: middle;
+}
+
+.logs-table tbody tr:hover {
+  background-color: #18181b;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+}
+
+.mr-1 {
+  margin-right: 4px;
+}
+
+.text-warning {
+  color: #f59e0b;
+}
+
+
+
+
+
+.billing-page {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.billing-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 20px;
+  width: 100%;
+}
+
+.billing-card {
+  background-color: #121214;
+  border: 1px solid #1c1c20;
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.billing-card.highlight {
+  border-color: rgba(37, 99, 235, 0.4);
+  background: linear-gradient(180deg, #121218 0%, #0d0d12 100%);
+}
+
+.plan-badge {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  background: rgba(37, 99, 235, 0.15);
+  color: #3b82f6;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.plan-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.plan-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.plan-desc {
+  font-size: 13px;
+  color: #71717a;
+  margin-top: 2px;
+}
+
+.plan-price {
+  font-size: 28px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.plan-price span {
+  font-size: 13px;
+  color: #71717a;
+  font-weight: 400;
+}
+
+.plan-features {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #e4e4e7;
+}
+
+.card-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.card-heading {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 16px;
+}
+
+.payment-method-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background-color: #18181b;
+  border: 1px solid #27272a;
+  padding: 14px;
+  border-radius: 8px;
+}
+
+.payment-icon {
+  background-color: #27272a;
+  padding: 8px;
+  border-radius: 6px;
+  color: #ffffff;
+}
+
+.payment-details {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.card-number {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.card-expiry {
+  font-size: 11px;
+  color: #71717a;
+}
+
+.default-badge {
+  font-size: 10px;
+  font-weight: 700;
+  background-color: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.security-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #71717a;
+  margin-top: 16px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.margin-top {
+  margin-top: 16px;
+}
+
+/* Invoices Table */
+.invoices-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.invoices-table th {
+  background-color: #18181b;
+  color: #71717a;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 14px 20px;
+  border-bottom: 1px solid #1c1c20;
+}
+
+.invoices-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid #1c1c20;
+  color: #e4e4e7;
+}
+
+@media (max-width: 1024px) {
+  .billing-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,769 @@
+/* Compact Vertical Rail Sidebar */
+.compact-sidebar {
+  width: 72px;
+  height: 100vh;
+  background-color: #09090b;
+  border-right: 1px solid #18181b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  box-sizing: border-box;
+}
+
+
+/* Brand Logo Styling */
+.sidebar-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.brand-badge {
+  width: 44px;
+  height: 44px;
+  background-color: #121215;
+  border: 1px solid #27272a;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-cpu-icon {
+  color: #f59e0b;
+}
+
+.sidebar-divider {
+  width: 32px;
+  height: 1px;
+  background-color: #27272a;
+  margin-top: 16px;
+}
+
+/* Navigation Menu Layout */
+.nav-vertical-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  flex: 1;
+}
+
+/* Individual Icon Button */
+.compact-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  padding: 8px 0;
+  border-radius: 10px;
+  background: transparent;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.compact-nav-item:hover {
+  color: #e4e4e7;
+  background-color: #18181b;
+}
+
+/* Active Nav State Matching Image */
+.compact-nav-item.active {
+  background-color: #18181b;
+  color: #f59e0b;
+}
+
+.compact-nav-item .nav-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.compact-label {
+  font-size: 10px;
+  font-weight: 500;
+  margin-top: 4px;
+  letter-spacing: 0.2px;
+}
+
+/* Logout Bottom Action */
+.sidebar-bottom-action {
+  margin-top: auto;
+  padding-bottom: 8px;
+}
+
+.logout-btn {
+  color: #a1a1aa;
+}
+
+.logout-btn:hover {
+  color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
+/* Mobile Header & Responsive Controls */
+.mobile-header {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background-color: #09090b;
+    border-bottom: 1px solid #18181b;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+  }
+
+  .compact-sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+
+  .compact-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.7);
+    z-index: 45;
+  }
+}
+
+
+
+
+/* Grid Layout */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Card Styling */
+.stat-card {
+  background-color: #121215;
+  border: 1px solid #1f1f23;
+  border-radius: 12px;
+  padding: 16px;
+  height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Top Header */
+.stat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stat-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: #a1a1aa;
+}
+
+/* Status Badges */
+.stat-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.stat-badge.emerald {
+  background-color: rgba(16, 185, 129, 0.1);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.stat-badge.amber {
+  background-color: rgba(245, 158, 11, 0.1);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+/* Bottom Body Section */
+.stat-body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.stat-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.stat-value.white {
+  color: #ffffff;
+}
+
+.stat-value.amber {
+  color: #f59e0b;
+}
+
+.stat-subtext {
+  font-size: 11px;
+  color: #71717a;
+  margin-top: 4px;
+  margin-bottom: 0;
+}
+
+/* Sparklines & Micro Bars */
+.stat-graphic {
+  width: 48px;
+  height: 24px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  margin-bottom: 2px;
+}
+
+.sparkline-svg {
+  width: 48px;
+  height: 24px;
+}
+
+/* Micro Bar Chart CSS */
+.micro-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 20px;
+}
+
+.micro-bars .bar {
+  width: 4px;
+  border-radius: 2px;
+}
+
+.micro-bars .bar-1 {
+  height: 8px;
+  background-color: #3f3f46;
+}
+
+.micro-bars .bar-2 {
+  height: 12px;
+  background-color: #3f3f46;
+}
+
+.micro-bars .bar-3 {
+  height: 16px;
+  background-color: #52525b;
+}
+
+.micro-bars .bar-4 {
+  height: 20px;
+  background-color: #10b981;
+}
+
+
+
+
+/* Dark Minimalist Navbar Container */
+.top-header {
+  height: 52px;
+  background-color: #09090b;
+  border-bottom: 1px solid #18181b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  box-sizing: border-box;
+  color: #a1a1aa;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Left Section: Status & Selector */
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-container {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  background-color: #10b981;
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+  flex-shrink: 0;
+}
+
+.status-title {
+  color: #f4f4f5;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.chevron-icon {
+  color: #71717a;
+  transition: color 0.15s ease;
+}
+
+.status-container:hover .chevron-icon {
+  color: #f4f4f5;
+}
+
+.status-subtext {
+  font-size: 12px;
+  color: #52525b;
+}
+
+/* Center Section: Monitor & Sparkline */
+.header-center {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: transparent;
+}
+
+.monitor-label {
+  font-size: 12px;
+  color: #71717a;
+  font-weight: 400;
+}
+
+.monitor-sparkline {
+  width: 50px;
+  height: 16px;
+}
+
+.monitor-value {
+  font-size: 12px;
+  color: #a1a1aa;
+  font-weight: 500;
+}
+
+/* Right Section: Actions & Avatar */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.search-quick-btn,
+.icon-action-btn {
+  background: transparent;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.search-quick-btn:hover,
+.icon-action-btn:hover {
+  color: #f4f4f5;
+  background-color: #18181b;
+}
+
+/* User Profile Badge */
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 8px;
+  border-left: 1px solid #18181b;
+}
+
+.user-text {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.user-name {
+  color: #f4f4f5;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.user-role {
+  color: #52525b;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.2;
+  margin-top: 1px;
+}
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #27272a;
+}
+
+
+
+
+
+/* Card Container */
+.dashboard-card {
+  background-color: #121215;
+  border: 1px solid #1f1f23;
+  border-radius: 12px;
+  padding: 18px 20px;
+  color: #a1a1aa;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0; /* Prevents card from expanding past grid cell */
+  overflow: hidden;
+}
+
+.chart-container {
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.line-chart-svg {
+  width: 100%;
+  height: 140px;
+  display: block;
+}
+
+/* Common Header Layouts */
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  color: #f4f4f5;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.title-with-icon,
+.header-meta,
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.info-icon-btn {
+  background: transparent;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  padding: 0;
+}
+
+.info-icon-btn:hover {
+  color: #f4f4f5;
+}
+
+/* Utility Color Classes */
+.text-emerald { color: #10b981; }
+.text-amber { color: #f59e0b; }
+.text-subtle { color: #71717a; }
+.bg-emerald { background-color: #10b981; }
+.bg-amber { background-color: #f59e0b; }
+.bg-grey { background-color: #9ca3af; }
+
+/* 1. Cost Breakdown Chart */
+
+
+.chart-gridline {
+  stroke: #1f1f23;
+  stroke-width: 1;
+}
+
+.chart-x-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #52525b;
+  margin-top: 8px;
+  padding: 0 4px;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  font-size: 11px;
+  color: #a1a1aa;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.legend-indicator {
+  width: 10px;
+  height: 3px;
+  border-radius: 1px;
+}
+
+/* 2. Latency Metrics */
+.metrics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.metric-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.metric-timeframe {
+  width: 56px;
+  font-size: 11px;
+  color: #71717a;
+}
+
+.metric-bars {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bar-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bar-track {
+  flex: 1;
+  height: 6px;
+  background-color: #18181b;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 3px;
+}
+
+.bar-value {
+  width: 44px;
+  text-align: right;
+  font-size: 11px;
+  color: #a1a1aa;
+}
+
+/* 3. Tables (Tenants & Audit Logs) */
+.custom-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.custom-table th {
+  text-align: left;
+  color: #71717a;
+  font-weight: 500;
+  padding: 8px 12px;
+  border-bottom: 1px solid #1f1f23;
+  font-size: 11px;
+}
+
+.custom-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #18181b;
+}
+
+.custom-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Channel Badges */
+.badge-group {
+  display: flex;
+  gap: 4px;
+}
+
+.channel-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+
+.badge-wa {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.badge-call {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.badge-ads {
+  background-color: rgba(63, 63, 70, 0.5);
+  color: #a1a1aa;
+}
+
+/* 4. Webhook Uptime */
+.uptime-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.uptime-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.uptime-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.uptime-title {
+  color: #f4f4f5;
+  display: flex;
+  align-items: center;
+}
+
+.inline-dot {
+  margin-right: 6px;
+}
+
+.uptime-value {
+  color: #10b981;
+  font-size: 11px;
+}
+
+.blocks-grid {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+}
+
+.uptime-block {
+  flex: 1;
+  height: 10px;
+  border-radius: 1px;
+}
+
+.block-emerald { background-color: #10b981; }
+.block-amber { background-color: #f59e0b; }
+
+/* 5. Audit Log Pills & Buttons */
+.status-pill {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+  display: inline-block;
+}
+
+.pill-success {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.pill-warning {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.pill-danger {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.text-link-btn {
+  background: transparent;
+  border: none;
+  color: #f59e0b;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.text-link-btn:hover {
+  text-decoration: underline;
+}
+
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.w-8 { width: 32px; }
+.mt-4 { margin-top: 16px; }

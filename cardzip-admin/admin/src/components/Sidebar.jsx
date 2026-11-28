@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   UserPlus,
   Clock3,
+  ClipboardCheck,
   CircleDollarSign,
   SlidersHorizontal,
   LifeBuoy,
@@ -44,14 +45,16 @@ const navSections = [
       { name: 'Shop Verification', tab: 'Shop Verification', icon: Store },
       { name: 'Marketplace Promotions', tab: 'Marketplace Promotions', icon: Megaphone },
       { name: 'Banner Ads', tab: 'Banner Ads', icon: Megaphone },
-      { name: 'Gift Cards', tab: 'Gift Cards', icon: Gift, badge: 'X', isAltBadge: true },
+      { name: 'Gift Cards', tab: 'Gift Cards', icon: Gift },
      
     ],
   },
   {
     group: 'Staff',
     items: [
-      { name: 'Staff', tab: 'Staff', icon: KeyRound },
+      { name: 'Staff Accounts', tab: 'Staff', icon: KeyRound, requiredPermission: 'Staff' },
+      { name: 'Task Management', tab: 'Staff Tasks', icon: ClipboardCheck, requiredPermission: 'Staff' },
+      { name: 'Attendance', tab: 'Staff Attendance', icon: Clock3, requiredPermission: 'Staff' },
     ],
   },
   {
@@ -65,9 +68,9 @@ const navSections = [
     items: [
       { name: 'Admin Wallet', tab: 'Admin Wallet', icon: Landmark },
       { name: 'Add Money', tab: 'Add Money', icon: Receipt },
-      { name: 'Withdrawals', tab: 'Withdrawals', icon: Landmark },
+      { name: 'Withdrawal Requests', tab: 'Withdrawals', icon: Landmark, pendingType: 'withdrawals', requiredPermission: 'Withdrawals' },
       { name: 'Trade History', tab: 'Trade History', icon: History },
-      { name: 'Pending Gift Card Reviews', tab: 'Pending Gift Card Reviews', icon: FileText },
+      { name: 'Pending Gift Card Reviews', tab: 'Pending Gift Card Reviews', icon: FileText, pendingType: 'giftCards', requiredPermission: 'Pending Gift Card Reviews' },
       { name: 'Expenses', tab: 'Expenses', icon: CircleDollarSign },
       { name: 'Company Letterhead', tab: 'Company Letterhead', icon: FileText, administratorOnly: true },
       { name: 'WhatsApp Inbox', tab: 'WhatsApp Inbox', icon: MessageSquare, administratorOnly: true },
@@ -84,7 +87,7 @@ const navSections = [
   },
 ]
 
-export default function Sidebar({ activeTab = 'Overview', setActiveTab, admin, onLogout }) {
+export default function Sidebar({ activeTab = 'Overview', setActiveTab, admin, pendingRequestCounts, onLogout }) {
   const [isOpen, setIsOpen] = useState(false)
 
   const handleSelect = (tabName) => {
@@ -188,6 +191,11 @@ export default function Sidebar({ activeTab = 'Overview', setActiveTab, admin, o
 
                       {item.tab === 'Users' && admin?.totalUsers != null && Number.isFinite(Number(admin.totalUsers)) && (
                         <span className="nav-badge">{Number(admin.totalUsers).toLocaleString()}</span>
+                      )}
+                      {item.pendingType && pendingRequestCounts && Number(pendingRequestCounts[item.pendingType]) > 0 && (
+                        <span className="nav-badge nav-badge-pending" aria-label={`${Number(pendingRequestCounts[item.pendingType]).toLocaleString()} pending`}>
+                          {Number(pendingRequestCounts[item.pendingType]) > 99 ? '99+' : Number(pendingRequestCounts[item.pendingType]).toLocaleString()}
+                        </span>
                       )}
                       {item.badge && (
                         <span

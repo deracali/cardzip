@@ -20,8 +20,10 @@ import { userApi } from '../services/api'
 import CardzipLoader from '../components/CardzipLoader'
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const walletFundingVatRate = 0.075
-const walletFundingVat = 100
+const walletFundingProcessingRate = 0.015
+const walletFundingFixedFee = 100
+const walletFundingFixedFeeWaiverThreshold = 2500
+const walletFundingProcessingFeeCap = 2000
 const dateLabel = (value) => new Date(value).toLocaleString()
 
 function WalletLayout({ children }) {
@@ -233,16 +235,22 @@ export function AddMoneyPage({ onNavigate }) {
   const [submitting, setSubmitting] = useState(false)
   const presets = ['5000', '10000', '20000', '50000']
   const numericAmount = Number(amount.replace(/[₦,\s]/g, ''))
-  const validAmount = Number.isSafeInteger(numericAmount) && numericAmount >= 100
-  const fundingVat = validAmount ? Math.round(numericAmount * walletFundingVatRate) + walletFundingVat : 0
-  const totalFundingCost = numericAmount + fundingVat
+  const validAmount = Number.isSafeInteger(numericAmount) && numericAmount >= 100 && numericAmount <= 5000000
+  const processingFee = validAmount
+    ? Math.min(
+      Math.round(numericAmount * walletFundingProcessingRate)
+        + (numericAmount < walletFundingFixedFeeWaiverThreshold ? 0 : walletFundingFixedFee),
+      walletFundingProcessingFeeCap,
+    )
+    : 0
+  const totalFundingCost = numericAmount + processingFee
 
   useEffect(() => { userApi.wallet().then((result) => setBalance(result.data)).catch((error) => setNotice(error.message)) }, [])
 
   const submit = async (event) => {
     event.preventDefault()
-    if (!Number.isSafeInteger(numericAmount) || numericAmount < 100) {
-      setNotice('Enter a whole-number amount of at least ₦100.')
+    if (!Number.isSafeInteger(numericAmount) || numericAmount < 100 || numericAmount > 5000000) {
+      setNotice('Enter a whole-number amount between ₦100 and ₦5,000,000.')
       return
     }
     setSubmitting(true)
@@ -266,9 +274,9 @@ export function AddMoneyPage({ onNavigate }) {
         <div className="wallet-amount-input"><span>₦</span><input id="wallet-amount" inputMode="numeric" value={amount} onChange={(event) => { setAmount(event.target.value.replace(/\D/g, '')); setNotice('') }} placeholder="Enter amount" /></div>
         <div className="wallet-section-heading wallet-method-heading"><span className="wallet-step-number">02</span><div><h2>Payment method</h2><p>Paystack provides secure card checkout. Your wallet is credited only after server-side verification.</p></div></div>
         <div className="wallet-method-options"><div className="wallet-method-option selected"><CreditCard size={20} /><span><strong>Paystack</strong><small>Visa · Mastercard · Verve</small></span><span className="wallet-radio"><i /></span></div></div>
-        {fundingVat > 0 && <div className="wallet-funding-costs" aria-live="polite">
+        {validAmount && <div className="wallet-funding-costs" aria-live="polite">
           <div><span>Wallet credit</span><strong>{formatNaira(numericAmount)}</strong></div>
-          <div><span>VAT</span><strong>{formatNaira(fundingVat)}</strong></div>
+          <div><span>Paystack processing fee</span><strong>{formatNaira(processingFee)}</strong></div>
           <div className="wallet-funding-total"><span>Total to pay</span><strong>{formatNaira(totalFundingCost)}</strong></div>
         </div>}
         {notice && <div className="wallet-notice error" role="alert">{notice}</div>}

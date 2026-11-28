@@ -7,7 +7,7 @@ interface PaystackInitialization {
   reference: string;
   authorizationUrl: string;
   amount: number;
-  vatAmount: number;
+  processingFee: number;
   totalAmount: number;
   currency: string;
 }
