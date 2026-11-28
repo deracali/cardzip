@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Copy, Eye, X, XCircle } from 'lucide-react'
+import { CheckCircle2, Copy, Eye, LoaderCircle, X, XCircle } from 'lucide-react'
 import { adminApi } from '../services/api'
 import { subscribeToGiftCardTradeChanges } from '../services/giftCardRealtime'
 import CardzipLoader from '../components/CardzipLoader'
@@ -63,7 +63,8 @@ export default function PendingGiftCardsPage() {
   const [declineReason, setDeclineReason] = useState('')
   const [payoutAmount, setPayoutAmount] = useState('')
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const [savingAction, setSavingAction] = useState(null)
+  const [confirmingReject, setConfirmingReject] = useState(false)
   const [reviewError, setReviewError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
   const [error, setError] = useState('')
@@ -97,7 +98,7 @@ export default function PendingGiftCardsPage() {
       setReviewError('Enter the final naira payout before marking this trade successful.')
       return
     }
-    setSaving(true)
+    setSavingAction(status)
     try {
       await adminApi.reviewGiftCardTrade(selectedCard._id, {
         status,
@@ -106,12 +107,13 @@ export default function PendingGiftCardsPage() {
       })
       setRefreshKey((current) => current + 1)
       setSelectedCard(null)
+      setConfirmingReject(false)
       setDeclineReason('')
       setPayoutAmount('')
     } catch (requestError) {
       setReviewError(requestError.message)
     } finally {
-      setSaving(false)
+      setSavingAction(null)
     }
   }
 
@@ -164,7 +166,7 @@ export default function PendingGiftCardsPage() {
                   <td className="font-bold text-emerald">{card.ngnAmount ? `₦${Number(card.ngnAmount).toLocaleString('en-NG')}` : '—'}</td>
                   <td>{card.user?.name || card.user?.email || 'Unknown user'}</td>
                   <td className="text-muted">{new Date(card.createdAt).toLocaleString()}</td>
-                  <td className="text-right"><button type="button" className="btn-review" onClick={() => { setSelectedCard(card); setDeclineReason(''); setPayoutAmount(card.ngnAmount ? String(card.ngnAmount) : ''); setReviewError(''); setCopyStatus(''); setCopyError(false) }}><Eye size={13} /> Review Card</button></td>
+                  <td className="text-right"><button type="button" className="btn-review" onClick={() => { setSelectedCard(card); setDeclineReason(''); setPayoutAmount(card.ngnAmount ? String(card.ngnAmount) : ''); setReviewError(''); setConfirmingReject(false); setCopyStatus(''); setCopyError(false) }}><Eye size={13} /> Review Card</button></td>
                 </tr>
               ))}
               {!loading && cards.length === 0 && <tr><td colSpan="7" className="empty-state">No pending gift cards requiring review.</td></tr>}
@@ -185,7 +187,7 @@ export default function PendingGiftCardsPage() {
           <div className="modal-content gc-modal" role="dialog" aria-modal="true" aria-labelledby="review-title">
             <div className="modal-header">
               <h3 id="review-title">Review Trade #{selectedCard._id}</h3>
-              <button type="button" className="btn-close" disabled={saving} onClick={() => setSelectedCard(null)} aria-label="Close review"><X size={18} /></button>
+              <button type="button" className="btn-close" disabled={savingAction !== null} onClick={() => { setSelectedCard(null); setConfirmingReject(false) }} aria-label="Close review"><X size={18} /></button>
             </div>
             <div className="modal-body gc-review-grid">
               <div className="review-images">
@@ -228,9 +230,37 @@ export default function PendingGiftCardsPage() {
                 <p role="note">Approval credits the final naira payout to the customer’s Cardzip wallet. It does not initiate a bank transfer.</p>
                 {reviewError && <p className="wallet-notice error" role="alert">{reviewError}</p>}
                 <div className="modal-actions-stacked">
-                  <button type="button" className="btn-approve" disabled={saving} onClick={() => reviewCard('successful')}><CheckCircle2 size={16} /> {saving ? 'Processing…' : 'Approve and credit wallet'}</button>
-                  <button type="button" className="btn-decline" disabled={saving || !declineReason.trim()} onClick={() => reviewCard('failed')}><XCircle size={16} /> Reject trade</button>
+                  <button type="button" className="btn-approve" disabled={savingAction !== null} onClick={() => reviewCard('successful')}>
+                    {savingAction === 'successful' ? <LoaderCircle size={16} className="pending-gc-spinner" /> : <CheckCircle2 size={16} />}
+                    {savingAction === 'successful' ? 'Approving…' : 'Approve and credit wallet'}
+                  </button>
+                  <button type="button" className="btn-decline" disabled={savingAction !== null || !declineReason.trim()} onClick={() => { setReviewError(''); setConfirmingReject(true) }}>
+                    <XCircle size={16} /> Reject trade
+                  </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedCard && confirmingReject && (
+        <div className="modal-backdrop pending-gc-confirm-backdrop" role="presentation">
+          <div className="modal-content pending-gc-confirm" role="dialog" aria-modal="true" aria-labelledby="reject-confirm-title" aria-describedby="reject-confirm-description">
+            <div className="modal-header">
+              <h3 id="reject-confirm-title">Confirm gift-card rejection</h3>
+              <button type="button" className="btn-close" disabled={savingAction !== null} onClick={() => { setConfirmingReject(false); setReviewError('') }} aria-label="Cancel rejection"><X size={18} /></button>
+            </div>
+            <div className="pending-gc-confirm-body">
+              <p id="reject-confirm-description">Reject the {selectedCard.type} trade from {selectedCard.user?.name || selectedCard.user?.email || 'this customer'}?</p>
+              <p className="pending-gc-confirm-reason"><strong>Reason:</strong> {declineReason.trim()}</p>
+              {reviewError && <p className="wallet-notice error" role="alert">{reviewError}</p>}
+              <div className="pending-gc-confirm-actions">
+                <button type="button" className="pending-gc-cancel" disabled={savingAction !== null} onClick={() => { setConfirmingReject(false); setReviewError('') }}>Cancel</button>
+                <button type="button" className="btn-decline" disabled={savingAction !== null} onClick={() => reviewCard('failed')}>
+                  {savingAction === 'failed' ? <LoaderCircle size={16} className="pending-gc-spinner" /> : <XCircle size={16} />}
+                  {savingAction === 'failed' ? 'Rejecting…' : 'Confirm rejection'}
+                </button>
               </div>
             </div>
           </div>

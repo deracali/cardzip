@@ -4319,6 +4319,75 @@ html, body, #root {
   gap: 6px;
 }
 
+.pending-gc-confirm-backdrop {
+  z-index: 1010;
+  background-color: rgba(15, 23, 42, .62);
+}
+
+.pending-gc-confirm {
+  max-width: 460px;
+}
+
+.pending-gc-confirm-body {
+  padding: 20px;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.pending-gc-confirm-body p {
+  margin: 0 0 12px;
+}
+
+.pending-gc-confirm-reason {
+  padding: 12px;
+  border: 1px solid #fecdd3;
+  border-radius: 8px;
+  background: #fff7f8;
+  overflow-wrap: anywhere;
+}
+
+.pending-gc-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.pending-gc-cancel {
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pending-gc-confirm-actions .btn-decline:disabled,
+.pending-gc-cancel:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.pending-gc-spinner {
+  animation: pending-gc-spin .8s linear infinite;
+}
+
+@keyframes pending-gc-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 480px) {
+  .pending-gc-confirm-actions {
+    flex-direction: column-reverse;
+  }
+
+  .pending-gc-confirm-actions > button {
+    width: 100%;
+  }
+}
+
 .withdrawal-page-header { align-items: center; }
 .withdrawal-passkey-button, .withdrawal-refresh-button {
   display: inline-flex;

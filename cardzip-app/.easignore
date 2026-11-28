@@ -1,10 +1,15 @@
-# Keep the existing Git ignore rules because .easignore replaces .gitignore.
+# Keep the app's Git ignore rules because .easignore replaces .gitignore.
 node_modules/
+**/node_modules/
+**/node_modules/**
+
+# Expo
 .expo/
 dist/
-dist-validation/
 web-build/
 expo-env.d.ts
+
+# Native
 .kotlin/
 *.orig.*
 *.jks
@@ -12,18 +17,28 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+
+# Metro
 .metro-health-check*
+
+# Debug
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+
+# macOS
 .DS_Store
 *.pem
+
+# Local env files
 .env
 .env*.local
+
+# TypeScript
 *.tsbuildinfo
+
 example
+
+# Generated native folders
 /ios
 /android
-
-# Local editor and generated validation files
-.vscode/
