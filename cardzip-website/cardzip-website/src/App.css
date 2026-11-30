@@ -6176,6 +6176,8 @@ textarea:focus {
 @media (max-width: 480px) {
   .bill-payment-dialog .payment-options { grid-template-columns: 1fr; }
   .bill-result-actions { flex-direction: column; }
+  .data-deals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .data-deal-card { min-height: 84px; padding: 10px; }
 }
 
 @media print {
