@@ -50,6 +50,39 @@ const getVariations = (response) => [
 const getVariationCode = (variation) => String(variation?.variation_code || variation?.variationCode || variation?.code || '')
 const getVariationLabel = (variation) => String(variation?.name || variation?.description || variation?.variation_name || getVariationCode(variation))
 const getVariationAmount = (variation) => Number(variation?.variation_amount ?? variation?.amount ?? variation?.price ?? 0)
+const DATA_PLAN_CATEGORIES = [
+  { id: 'hot', label: 'Hot Deals' },
+  { id: 'daily', label: 'Daily' },
+  { id: 'weekend', label: 'Weekend' },
+  { id: 'monthly', label: 'Monthly' },
+]
+const HOT_DEALS_PREVIEW_COUNT = 8
+const getDataPlanCategory = (variation) => {
+  const searchText = [
+    getVariationLabel(variation),
+    variation?.validity,
+    variation?.duration,
+    variation?.validity_period,
+    variation?.variation_code,
+  ].filter(Boolean).join(' ').toLowerCase().replace(/[-_]+/g, ' ')
+
+  if (/\bweek\s*ends?\b|\bwknds?\b|\bsat(?:urday)?\b|\bsun(?:day)?\b/.test(searchText)) return 'weekend'
+  if (/\bmonthly\b|\b1\s*month\b|\b30\s*days?\b|\b28\s*days?\b|\b4\s*weeks?\b/.test(searchText)) return 'monthly'
+  if (/\bdaily\b|\b1\s*day\b|\b24\s*(?:hours?|hrs?)\b/.test(searchText)) return 'daily'
+  return ''
+}
+const isFeaturedDataPlan = (variation) => Boolean(
+  variation?.featured ||
+  variation?.is_featured ||
+  variation?.popular ||
+  variation?.is_popular
+)
+const getDataPlansForCategory = (plans, category) => {
+  const sortedPlans = [...plans].sort((first, second) => Number(isFeaturedDataPlan(second)) - Number(isFeaturedDataPlan(first)))
+  return category === 'hot'
+    ? sortedPlans
+    : sortedPlans.filter((variation) => getDataPlanCategory(variation) === category)
+}
 const formatNaira = (amount) => `₦${Number(amount || 0).toLocaleString('en-NG')}`
 const formatBillDate = (date) => date ? new Date(date).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : '—'
 
@@ -108,6 +141,8 @@ export default function BillsPaymentPage({ onNavigate }) {
   const [amount, setAmount] = useState('')
   const [quantity, setQuantity] = useState('1')
   const [variations, setVariations] = useState([])
+  const [dataPlanCategory, setDataPlanCategory] = useState('hot')
+  const [showAllHotDeals, setShowAllHotDeals] = useState(false)
   const [waecVariations, setWaecVariations] = useState([])
   const [recentPayments, setRecentPayments] = useState([])
   const [walletBalance, setWalletBalance] = useState(null)
@@ -135,9 +170,13 @@ export default function BillsPaymentPage({ onNavigate }) {
   const currentProviders = providersByService[activeService] || []
   const selectedProviderInfo = currentProviders.find((provider) => provider.serviceID === selectedProvider)
   const selectedVariationInfo = variations.find((variation) => getVariationCode(variation) === selectedVariation)
-    const visibleDataDeals = [...variations]
-      .sort((first, second) => Number(Boolean(second.featured || second.is_featured || second.popular || second.is_popular)) - Number(Boolean(first.featured || first.is_featured || first.popular || first.is_popular)))
-      .slice(0, 8)
+  const categorizedDataPlans = getDataPlansForCategory(variations, dataPlanCategory)
+  const visibleDataDeals = dataPlanCategory === 'hot' && !showAllHotDeals
+    ? categorizedDataPlans.slice(0, HOT_DEALS_PREVIEW_COUNT)
+    : categorizedDataPlans
+  const visibleDataPlanCategories = DATA_PLAN_CATEGORIES.filter((category) => (
+    category.id === 'hot' || getDataPlansForCategory(variations, category.id).length > 0
+  ))
   const variationAmount = selectedVariationInfo ? getVariationAmount(selectedVariationInfo) : 0
   const isFixedPrice = ['Data', 'Pay TV', 'WAEC PINs'].includes(activeService)
   const paymentAmount = isFixedPrice ? variationAmount * (activeService === 'WAEC PINs' ? Number(quantity) : 1) : Number(amount)
@@ -151,6 +190,60 @@ export default function BillsPaymentPage({ onNavigate }) {
   const accountVerified = ['Electricity', 'Pay TV'].includes(activeService) && Boolean(verifiedAccount)
   const resultBill = paymentResult?.billPayment
   const [selectedReceipt, setSelectedReceipt] = useState(null)
+  const pendingWalletReference = paymentResult?.status === 'pending' && paymentResult.billPayment?.paymentMethod === 'wallet'
+    ? paymentResult.billPayment.reference
+    : null
+  const recentProcessingWalletReference = recentPayments.find((billPayment) => billPayment.status === 'processing' && billPayment.paymentMethod === 'wallet')?.reference
+  const activeBillReference = pendingWalletReference || recentProcessingWalletReference
+
+  useEffect(() => {
+    const reference = activeBillReference
+    if (!reference) {
+      return undefined
+    }
+
+    let active = true
+    let timeoutId
+    let attempts = 0
+    const pollStatus = async () => {
+      if (!active || attempts >= 30) return
+      attempts += 1
+      try {
+        const response = await billApi.status(reference)
+        if (!active) return
+        const billPayment = response.data?.billPayment
+        if (!billPayment) throw new Error('Cardzip did not return this bill payment status.')
+
+        const isCompleted = billPayment.status === 'completed'
+        const isFailed = billPayment.status === 'failed'
+        setPaymentResult((current) => current?.billPayment?.reference !== reference ? current : ({
+          ...current,
+          status: isCompleted ? 'success' : isFailed ? 'failed' : 'pending',
+          billPayment,
+          message: billPayment.failureReason || current.message,
+        }))
+        if (isCompleted || isFailed) {
+          setRecentPayments((current) => current.map((payment) => (
+            payment.reference === reference ? billPayment : payment
+          )))
+        }
+        if (!isCompleted && !isFailed) timeoutId = window.setTimeout(pollStatus, 3000)
+      } catch (requestError) {
+        if (!active) return
+        setPaymentResult((current) => current?.billPayment?.reference !== reference ? current : ({
+          ...current,
+          message: `Could not refresh provider status: ${requestError.message}`,
+        }))
+        if (attempts < 30) timeoutId = window.setTimeout(pollStatus, 3000)
+      }
+    }
+
+    timeoutId = window.setTimeout(pollStatus, 2000)
+    return () => {
+      active = false
+      window.clearTimeout(timeoutId)
+    }
+  }, [activeBillReference])
 
   useEffect(() => {
     let mounted = true
@@ -205,6 +298,8 @@ export default function BillsPaymentPage({ onNavigate }) {
     setVerifying(false)
     setError('')
     setNotice('')
+    setDataPlanCategory('hot')
+    setShowAllHotDeals(false)
     setVerificationFailure('')
     setPaymentResult(null)
     setShowPaymentChoice(false)
@@ -378,6 +473,8 @@ export default function BillsPaymentPage({ onNavigate }) {
                     setSelectedProvider(value)
                     setVariations([])
                     setSelectedVariation('')
+                    setDataPlanCategory('hot')
+                    setShowAllHotDeals(false)
                     setLoadingVariations(['Data', 'Pay TV', 'WAEC PINs'].includes(activeService))
                     setVerifiedAccount(null)
                     setVerifying(false)
@@ -400,10 +497,41 @@ export default function BillsPaymentPage({ onNavigate }) {
                 />
               </div>}
               {activeService === 'Data' && <div className="form-field data-deals-field">
-                <label className="field-label">Available data deals</label>
-                <div className="data-deals-grid">
+                <span className="field-label">Available data deals</span>
+                <div className="data-plan-tabs" role="tablist" aria-label="Data plan categories">
+                  {visibleDataPlanCategories.map((category) => {
+                    const count = getDataPlansForCategory(variations, category.id).length
+                    const selected = dataPlanCategory === category.id
+                    return <button
+                      key={category.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      className={`data-plan-tab ${selected ? 'selected' : ''}`}
+                      disabled={loadingVariations}
+                      onClick={() => {
+                        setDataPlanCategory(category.id)
+                        setSelectedVariation((current) => (
+                          getDataPlansForCategory(variations, category.id)
+                            .some((variation) => getVariationCode(variation) === current)
+                            ? current
+                            : ''
+                        ))
+                      }}
+                    >
+                      {category.label}<span>{count}</span>
+                    </button>
+                  })}
+                </div>
+                <p className="field-hint data-plan-category-hint">
+                  {dataPlanCategory === 'hot'
+                    ? showAllHotDeals || categorizedDataPlans.length <= HOT_DEALS_PREVIEW_COUNT
+                      ? 'All available plans are shown here, with featured plans first.'
+                      : `Showing ${HOT_DEALS_PREVIEW_COUNT} plans, with featured plans first.`
+                    : `Showing plans identified as ${DATA_PLAN_CATEGORIES.find((category) => category.id === dataPlanCategory)?.label.toLowerCase()}.`}
+                </p>
+                <div className="data-deals-grid" role="tabpanel" aria-label={`${DATA_PLAN_CATEGORIES.find((category) => category.id === dataPlanCategory)?.label} data plans`}>
                   {visibleDataDeals.map((variation, index) => {
-                                      {!loadingVariations && variations.length > 8 && <p className="field-hint data-deals-note">Showing 8 featured packages.</p>}
                     const code = getVariationCode(variation)
                     const selected = selectedVariation === code
                     const validity = variation.validity || variation.duration || variation.validity_period || ''
@@ -413,8 +541,16 @@ export default function BillsPaymentPage({ onNavigate }) {
                       <strong>₦{getVariationAmount(variation).toLocaleString('en-NG')}</strong>
                     </button>
                   })}
+                  {!loadingVariations && dataPlanCategory === 'hot' && categorizedDataPlans.length > HOT_DEALS_PREVIEW_COUNT && <button
+                    type="button"
+                    className="data-plan-more"
+                    onClick={() => setShowAllHotDeals((current) => !current)}
+                  >
+                    {showAllHotDeals ? 'Show fewer plans' : `Show more plans (${categorizedDataPlans.length - HOT_DEALS_PREVIEW_COUNT} more)`}
+                  </button>}
                   {loadingVariations && <p className="field-hint"><CardzipLoader compact label="Loading data deals" /></p>}
                   {!loadingVariations && variations.length === 0 && <p className="field-hint">No data deals are available for this provider.</p>}
+                  {!loadingVariations && variations.length > 0 && visibleDataDeals.length === 0 && <p className="field-hint">No plans match this category for the selected provider. Try Hot Deals to browse all available plans.</p>}
                 </div>
               </div>}
               {['Pay TV', 'WAEC PINs'].includes(activeService) && <div className="form-field">

@@ -226,7 +226,6 @@ function App() {
   }
   const serviceDisabled = (
     (['/esim', '/virtual-numbers'].includes(path) && !featureSettings.esimEnabled)
-    || (path === '/bills' && !featureSettings.vtpassBillsEnabled)
   )
   const Page = serviceDisabled
     ? FeatureUnavailablePage

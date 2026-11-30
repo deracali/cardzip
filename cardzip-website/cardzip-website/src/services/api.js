@@ -269,6 +269,7 @@ export const billApi = {
   educationVariations: (serviceID) => apiRequest(`/education/variations/${encodeURIComponent(serviceID)}`, { auth: false }),
   payWaec: (body) => apiRequest('/education/pay-waec', { method: 'POST', body }),
   history: (query = '') => apiRequest(`/bills/history${query}`),
+  status: (reference) => apiRequest(`/bills/history/${encodeURIComponent(reference)}`),
   payWithWallet: (body) => apiRequest('/bills/pay', { method: 'POST', body }),
   initializePaystack: (body) => apiRequest('/bills/paystack/initialize', { method: 'POST', body: { ...body, callbackUrl: getPaystackCallbackUrl() } }),
   verifyPaystack: (body) => apiRequest('/bills/paystack/verify', { method: 'POST', body }),

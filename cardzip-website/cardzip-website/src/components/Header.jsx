@@ -125,7 +125,7 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
     { id: 'gift-cards', label: 'Gift Cards' },
     ...(featureSettings?.esimEnabled === false ? [] : [{ id: 'esim', label: 'Virtual Numbers' }]),
     { id: 'shop', label: 'Shop' },
-    ...(featureSettings?.vtpassBillsEnabled === false ? [] : [{ id: 'bills', label: 'Bills' }]),
+    { id: 'bills', label: 'Bills' },
     { id: 'wallet', label: 'Wallet' },
   ]
 

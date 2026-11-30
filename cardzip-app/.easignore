@@ -3,9 +3,10 @@ node_modules/
 **/node_modules/
 **/node_modules/**
 
-# Expo
+# Expo and generated validation outputs
 .expo/
 dist/
+dist-validation/
 web-build/
 expo-env.d.ts
 
