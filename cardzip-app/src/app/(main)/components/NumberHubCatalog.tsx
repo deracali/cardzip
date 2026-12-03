@@ -195,7 +195,7 @@ export default function NumberHubCatalog({
             <ActivityIndicator size="small" color={colors.accentGreen} />
             <Text style={styles.availText}>Loading durations...</Text>
           </View>
-        ) : durations.slice(0, 3).map((duration, index) => {
+        ) : durations.map((duration) => {
           const isSelected = selectedDuration === duration.value;
           return (
             <TouchableOpacity
@@ -203,14 +203,11 @@ export default function NumberHubCatalog({
               style={[styles.durationCard, isSelected ? styles.durationSelected : styles.durationUnselected]}
               onPress={() => onSelectDuration(duration.value)}
             >
-              {index === 2 && <View style={styles.bestBadge}><Text style={styles.bestBadgeText}>BEST</Text></View>}
               <Text style={[isSelected ? styles.durationTitle : styles.durationTitleDark, isSelected && { color: colors.accentGreen }]} numberOfLines={1}>{duration.label}</Text>
               <Text style={[isSelected ? styles.durationPrice : styles.durationPriceDark, isSelected && { color: '#FFFFFF' }]}>
                 {formatPrice(duration.price ?? (isSelected ? pricing?.price : undefined), isSelected && pricingLoading)}
               </Text>
-              {isSelected
-                ? <View style={styles.selectedPill}><View style={styles.selectedDot} /><Text style={styles.selectedText}>Selected</Text></View>
-                : <Text style={styles.saveText}>{duration.time} month{duration.time === 1 ? '' : 's'}</Text>}
+              {isSelected && <View style={styles.selectedPill}><View style={styles.selectedDot} /><Text style={styles.selectedText}>Selected</Text></View>}
             </TouchableOpacity>
           );
         })}

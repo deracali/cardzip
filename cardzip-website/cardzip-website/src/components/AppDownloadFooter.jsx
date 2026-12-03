@@ -80,6 +80,7 @@ export default function AppDownloadFooter({ onNavigate }) {
             <a href="/bills" onClick={(event) => { event.preventDefault(); onNavigate?.('/bills') }}>Bills &amp; WAEC</a>
             <a href="/community-market" onClick={(event) => { event.preventDefault(); onNavigate?.('/community-market') }}>Community market</a>
             <a href="/digital-assets" onClick={(event) => { event.preventDefault(); onNavigate?.('/digital-assets') }}>Websites &amp; apps</a>
+            <a href="/advertise" onClick={(event) => { event.preventDefault(); onNavigate?.('/advertise') }}>Advertise with us</a>
           </div>
 
           <div className="links-col">

@@ -19,7 +19,9 @@
 .community-seller-profile { display: flex; align-items: center; gap: 9px; margin-top: 7px; }
 .community-seller-profile > img, .community-seller-profile > span { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; overflow: hidden; border: 1px solid #cfe2d6; border-radius: 50%; background: #e8f5ec; color: #087a4c; font-size: 13px; font-weight: 800; object-fit: cover; }
 .community-detail-price { display: block; margin-top: 17px; color: #087a4c; font-size: 25px; }
-.community-detail-description { margin: 18px 0; color: #56665c; font-size: 14px; line-height: 1.75; white-space: pre-wrap; }
+.community-detail-description { display: -webkit-box; margin: 18px 0 0; overflow: hidden; color: #56665c; font-size: 14px; line-height: 1.75; white-space: pre-wrap; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
+.community-detail-description.is-expanded { display: block; overflow: visible; }
+.community-description-toggle { margin: 7px 0 16px; padding: 0; border: 0; background: transparent; color: #087a4c; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
 .community-detail-safety { display: flex; align-items: flex-start; gap: 9px; padding: 12px; border: 1px solid #e9c78c; border-radius: 7px; background: #fff8ea; color: #654c2d; font-size: 11px; line-height: 1.55; }
 .community-detail-safety svg { flex: 0 0 auto; color: #b96a12; }
 .community-detail-actions { display: flex; gap: 9px; margin-top: 16px; }

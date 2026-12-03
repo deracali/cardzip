@@ -27,6 +27,9 @@ export interface AdCampaign {
   status: string;
   displayStatus?: string;
   reviewNote?: string;
+  refundStatus?: 'not_required' | 'pending' | 'completed' | 'failed';
+  refundReference?: string;
+  refundFailureReason?: string;
   impressions?: number;
   clicks?: number;
   clickThroughRate?: number;
@@ -41,6 +44,9 @@ export interface PushAdCampaign {
   amount: number;
   status: 'pending_payment' | 'pending_review' | 'scheduled' | 'sending' | 'sent' | 'rejected' | 'failed';
   reviewNote?: string;
+  refundStatus?: 'not_required' | 'pending' | 'completed' | 'failed';
+  refundReference?: string;
+  refundFailureReason?: string;
   users?: number;
   devices?: number;
   accepted?: number;
@@ -76,6 +82,22 @@ export const createPushAdCampaignApi = (token: string, body: {
 }) => request<{ campaignId: string; amount: number; requestedSendAt: string }>('/ads/push-campaigns', token, {
   method: 'POST',
   body: JSON.stringify(body),
+});
+export const payBannerAdWithWalletApi = (token: string, campaignId: string) => request<{
+  campaign: AdCampaign;
+  balance: number;
+  currency: string;
+}>(`/ads/campaigns/${encodeURIComponent(campaignId)}/pay-wallet`, token, {
+  method: 'POST',
+  body: JSON.stringify({}),
+});
+export const payPushAdWithWalletApi = (token: string, campaignId: string) => request<{
+  campaign: PushAdCampaign;
+  balance: number;
+  currency: string;
+}>(`/ads/push-campaigns/${encodeURIComponent(campaignId)}/pay-wallet`, token, {
+  method: 'POST',
+  body: JSON.stringify({}),
 });
 export const fetchMyPushAdCampaignsApi = (token: string) => request<PushAdCampaign[]>('/ads/my-push-campaigns?page=1&limit=20', token);
 export const fetchCurrentAdApi = async (key: string) => request<AdCampaign | null>(`/ads/current/${encodeURIComponent(key)}`);

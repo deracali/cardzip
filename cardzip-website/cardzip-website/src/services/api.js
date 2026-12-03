@@ -166,6 +166,8 @@ export const userApi = {
   adPlacements: () => apiRequest('/store/ads/placements', { auth: false }),
   pushAdPricing: () => apiRequest('/store/ads/push-pricing', { auth: false }),
   createPushAdCampaign: (body) => apiRequest('/store/ads/push-campaigns', { method: 'POST', body }),
+  payBannerAdWithWallet: (campaignId) => apiRequest(`/store/ads/campaigns/${encodeURIComponent(campaignId)}/pay-wallet`, { method: 'POST', body: {} }),
+  payPushAdWithWallet: (campaignId) => apiRequest(`/store/ads/push-campaigns/${encodeURIComponent(campaignId)}/pay-wallet`, { method: 'POST', body: {} }),
   myPushAdCampaigns: (query = '') => apiRequest(`/store/ads/my-push-campaigns${query}`),
   currentAd: (key) => apiRequest(`/store/ads/current/${encodeURIComponent(key)}`, { auth: false }),
   trackAdCampaignEvent: (campaignId, eventType) => apiRequest(`/store/ads/campaigns/${encodeURIComponent(campaignId)}/events`, { method: 'POST', body: { eventType, visitorId: getCampaignAnalyticsVisitorId() }, auth: false }),

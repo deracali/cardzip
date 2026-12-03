@@ -20,6 +20,7 @@ import { fetchWalletBalance } from '../../../store/slices/walletSlice';
 import { GiftCard, GiftCardTrade } from '../../../types/giftCard';
 import { StoreProduct } from '../../../types/store';
 import CardzipLoader from '../../../components/CardzipLoader';
+import NotificationCategoryIcon from '../../../components/NotificationCategoryIcon';
 import AdvertisementBanner from '../../../components/AdvertisementBanner';
 import {
   fetchNotificationsApi,
@@ -536,6 +537,52 @@ export default function HomeScreen() {
           {catalog.slice(0, 4).map((card) => renderGiftCard(card))}
         </View>
 
+        {/* ================= NEW BILLS & UTILITIES SECTION ================= */}
+        {featureSettings?.vtpassBillsEnabled && <>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Pay Bills & Utilities</Text>
+        </View>
+        <View style={styles.billsGrid}>
+          <TouchableOpacity style={styles.billItem} activeOpacity={0.7}
+          onPress={() => router.push({ pathname: '/(main)/property/bills', params: { tab: 'airtime' } })}>
+            <View style={[styles.billIconBg, { backgroundColor: '#030303' }]}>
+              <Ionicons name="call-outline" size={wp(5.5)} color="#0284C7" />
+            </View>
+            <Text style={styles.billLabel}>Airtime</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.billItem} activeOpacity={0.7}
+          onPress={() => router.push({ pathname: '/(main)/property/bills', params: { tab: 'data' } })}>
+            <View style={[styles.billIconBg, { backgroundColor: '#DCFCE7' }]}>
+              <Ionicons name="wifi-outline" size={wp(5.5)} color="#16A34A" />
+            </View>
+            <Text style={styles.billLabel}>Data</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.billItem} activeOpacity={0.7}
+          onPress={() => router.push({ pathname: '/(main)/property/bills', params: { tab: 'electricity' } })}>
+            <View style={[styles.billIconBg, { backgroundColor: '#FEF3C7' }]}>
+              <Ionicons name="bulb-outline" size={wp(5.5)} color="#D97706" />
+            </View>
+            <Text style={styles.billLabel}>Electricity</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.billItem} activeOpacity={0.7} onPress={() => router.push({ pathname: '/(main)/property/bills', params: { tab: 'tv' } })}>
+            <View style={[styles.billIconBg, { backgroundColor: '#F3E8FF' }]}>
+              <Ionicons name="tv-outline" size={wp(5.5)} color="#9333EA" />
+            </View>
+            <Text style={styles.billLabel}>Television</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.billItem} activeOpacity={0.7} onPress={() => router.push({ pathname: '/(main)/property/bills', params: { tab: 'waec' } })}>
+            <View style={[styles.billIconBg, { backgroundColor: '#FEF3C7' }]}>
+              <MaterialCommunityIcons name="book-open-page-variant" size={wp(5.5)} color="#B45309" />
+            </View>
+            <Text style={styles.billLabel}>WAEC</Text>
+          </TouchableOpacity>
+        </View>
+        </>}
+
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Store products</Text>
           <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/(main)/(tabs)/store')}><Text style={styles.seeAllText}>Explore store</Text></TouchableOpacity>
@@ -607,51 +654,6 @@ export default function HomeScreen() {
           </LinearGradient>
         </TouchableOpacity>}
 
-        {/* ================= NEW BILLS & UTILITIES SECTION ================= */}
-        {featureSettings?.vtpassBillsEnabled && <>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Pay Bills & Utilities</Text>
-        </View>
-        <View style={styles.billsGrid}>
-          <TouchableOpacity style={styles.billItem} activeOpacity={0.7}
-          onPress={() => router.push({ pathname: '/(main)/property/bills', params: { tab: 'airtime' } })}>
-            <View style={[styles.billIconBg, { backgroundColor: '#030303' }]}>
-              <Ionicons name="call-outline" size={wp(5.5)} color="#0284C7" />
-            </View>
-            <Text style={styles.billLabel}>Airtime</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.billItem} activeOpacity={0.7}
-          onPress={() => router.push({ pathname: '/(main)/property/bills', params: { tab: 'data' } })}>
-            <View style={[styles.billIconBg, { backgroundColor: '#DCFCE7' }]}>
-              <Ionicons name="wifi-outline" size={wp(5.5)} color="#16A34A" />
-            </View>
-            <Text style={styles.billLabel}>Data</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.billItem} activeOpacity={0.7}
-          onPress={() => router.push({ pathname: '/(main)/property/bills', params: { tab: 'electricity' } })}>
-            <View style={[styles.billIconBg, { backgroundColor: '#FEF3C7' }]}>
-              <Ionicons name="bulb-outline" size={wp(5.5)} color="#D97706" />
-            </View>
-            <Text style={styles.billLabel}>Electricity</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.billItem} activeOpacity={0.7} onPress={() => router.push({ pathname: '/(main)/property/bills', params: { tab: 'tv' } })}>
-            <View style={[styles.billIconBg, { backgroundColor: '#F3E8FF' }]}>
-              <Ionicons name="tv-outline" size={wp(5.5)} color="#9333EA" />
-            </View>
-            <Text style={styles.billLabel}>Television</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.billItem} activeOpacity={0.7} onPress={() => router.push({ pathname: '/(main)/property/bills', params: { tab: 'waec' } })}>
-            <View style={[styles.billIconBg, { backgroundColor: '#FEF3C7' }]}>
-              <MaterialCommunityIcons name="book-open-page-variant" size={wp(5.5)} color="#B45309" />
-            </View>
-            <Text style={styles.billLabel}>WAEC</Text>
-          </TouchableOpacity>
-        </View>
-        </>}
         {featureSettingsError ? <Text style={styles.serviceAvailabilityError}>{featureSettingsError}</Text> : null}
 
         {/* ================= RECENT TRANSACTIONS SECTION ================= */}
@@ -793,12 +795,8 @@ export default function HomeScreen() {
                     style={[styles.notificationRow, !notification.readAt && styles.unreadNotificationRow]}
                     onPress={() => { void openNotification(notification); }}
                   >
-                    <View style={styles.txIconContainer}>
-                      <MaterialCommunityIcons
-                        name={notification.category === 'business_appointment' ? 'calendar-check' : notification.category === 'withdrawal' ? 'bank-transfer' : notification.category === 'bill_payment' ? 'receipt-text-check' : notification.category === 'virtual_number' ? 'sim' : notification.category === 'gift_card' ? 'gift' : 'shopping'}
-                        size={wp(5)}
-                        color="#FFFFFF"
-                      />
+                    <View style={[styles.txIconContainer, styles.notificationIconContainer]}>
+                      <NotificationCategoryIcon category={notification.category} size={wp(5)} color="#087A4C" />
                     </View>
                     <View style={styles.notificationDetails}>
                       <Text style={styles.notificationTitle}>{notification.title}</Text>
@@ -1296,6 +1294,10 @@ topGlow: {
     borderRadius: wp(3),
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  notificationIconContainer: {
+    flexShrink: 0,
+    backgroundColor: '#E8F8EE',
   },
   txDetails: {
     flex: 1,

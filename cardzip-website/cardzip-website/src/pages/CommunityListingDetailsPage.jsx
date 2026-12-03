@@ -28,6 +28,7 @@ const RatingStars = ({ rating, size = 15 }) => (
 
 export default function CommunityListingDetailsPage({ listingId, onNavigate, user }) {
   const [listing, setListing] = useState(null)
+  const [expandedDescriptionListingId, setExpandedDescriptionListingId] = useState('')
   const [relatedListings, setRelatedListings] = useState([])
   const [pricing, setPricing] = useState([])
   const [selectedImage, setSelectedImage] = useState(0)
@@ -46,6 +47,7 @@ export default function CommunityListingDetailsPage({ listingId, onNavigate, use
   const [reviewComment, setReviewComment] = useState('')
   const [reviewSubmitting, setReviewSubmitting] = useState(false)
   const [reviewError, setReviewError] = useState('')
+  const descriptionExpanded = expandedDescriptionListingId === listingId
   const interactionUserId = String(user?._id || user?.id || user?.email || 'guest')
 
   useEffect(() => {
@@ -192,7 +194,8 @@ export default function CommunityListingDetailsPage({ listingId, onNavigate, use
               <p className="community-detail-condition">{listing.condition === 'used' ? 'Used' : 'Brand new'} · Listed by {listing.sellerName}</p>
             </div>
             <strong className="community-detail-price">{Number(listing.price) === 0 ? 'Free' : formatNaira(listing.price)}</strong>
-            <p className="community-detail-description">{listing.description}</p>
+            <p className={`community-detail-description${descriptionExpanded ? ' is-expanded' : ''}`}>{listing.description}</p>
+            {listing.description.length > 300 && <button className="community-description-toggle" type="button" aria-expanded={descriptionExpanded} onClick={() => setExpandedDescriptionListingId((current) => current === listingId ? '' : listingId)}>{descriptionExpanded ? 'Show less' : 'Read full description'}</button>}
             <div className="community-detail-safety"><ShieldCheck size={18} /><span>Inspect the item in a safe public place. Never pay a deposit or transfer before meeting the seller.</span></div>
             {!listing.isSold && !isOwner ? <div className="community-detail-actions">
               <button type="button" className="community-chat-action" onClick={() => void openChat()}><MessageCircle size={16} /> Chat seller</button>

@@ -13,6 +13,7 @@ const sourceLabels = {
   paystack_topup_fee: 'Paystack add-money fee',
   wallet_maintenance_fee: 'Monthly maintenance / stamp duty',
   bill_payment: 'Bill payment',
+  bill_vat_fee: 'Electricity / TV bill VAT',
 }
 
 const formatNaira = (amount) => new Intl.NumberFormat('en-NG', {
@@ -40,6 +41,8 @@ const getCalculation = (transaction) => {
       return '₦50 per successful top-up'
     case 'wallet_maintenance_fee':
       return '₦100 monthly charge'
+    case 'bill_vat_fee':
+      return '₦100 per electricity / TV bill payment'
     case 'bill_payment':
       return `3% of ${formatNaira(transaction.basisAmount)}`
     default:

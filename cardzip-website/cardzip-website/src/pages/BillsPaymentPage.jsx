@@ -180,6 +180,8 @@ export default function BillsPaymentPage({ onNavigate }) {
   const variationAmount = selectedVariationInfo ? getVariationAmount(selectedVariationInfo) : 0
   const isFixedPrice = ['Data', 'Pay TV', 'WAEC PINs'].includes(activeService)
   const paymentAmount = isFixedPrice ? variationAmount * (activeService === 'WAEC PINs' ? Number(quantity) : 1) : Number(amount)
+  const vatAmount = paymentAmount > 0 && ['Electricity', 'Pay TV'].includes(activeService) ? 100 : 0
+  const totalPaymentAmount = paymentAmount + vatAmount
   const accountLabel = activeService === 'Electricity'
     ? 'Meter number'
     : activeService === 'Pay TV'
@@ -656,8 +658,8 @@ export default function BillsPaymentPage({ onNavigate }) {
                 <div className="d-row"><span>{accountLabel}</span><strong>{accountNumber || '—'}</strong></div>
                 {selectedVariationInfo && <div className="d-row"><span>Package</span><strong>{getVariationLabel(selectedVariationInfo)}</strong></div>}
                 <div className="d-row"><span>{activeService === 'WAEC PINs' ? `PINs × ${quantity}` : 'Bill amount'}</span><strong>₦{Number(paymentAmount || 0).toLocaleString('en-NG')}</strong></div>
-                <div className="d-row"><span>Service fee</span><strong>Included</strong></div>
-                <div className="d-row total-d-row"><span>Total to pay</span><strong className="green-amount">₦{Number(paymentAmount || 0).toLocaleString('en-NG')}</strong></div>
+                {vatAmount > 0 && <div className="d-row"><span>VAT</span><strong>₦{vatAmount.toLocaleString('en-NG')}</strong></div>}
+                <div className="d-row total-d-row"><span>Total to pay</span><strong className="green-amount">₦{totalPaymentAmount.toLocaleString('en-NG')}</strong></div>
               </div>
 
               <div className="wallet-select-box">
@@ -673,7 +675,7 @@ export default function BillsPaymentPage({ onNavigate }) {
                     </div>
                     <div className="wallet-balance-item after-payment">
                       <span>After this payment</span>
-                      <strong>{walletBalance ? formatNaira(Math.max(0, Number(walletBalance.balance) - Number(paymentAmount || 0))) : <CardzipLoader compact label="Loading remaining balance" />}</strong>
+                      <strong>{walletBalance ? formatNaira(Math.max(0, Number(walletBalance.balance) - totalPaymentAmount)) : <CardzipLoader compact label="Loading remaining balance" />}</strong>
                     </div>
                   </div> : <span className="w-sub">Secure card, bank, or transfer checkout</span>}
                 </div>
@@ -715,7 +717,7 @@ export default function BillsPaymentPage({ onNavigate }) {
         <section className="payment-choice-dialog bill-payment-dialog" role="dialog" aria-modal="true" aria-labelledby="bill-payment-title">
           <button type="button" className="bill-payment-close" aria-label="Close payment options" onClick={() => setShowPaymentChoice(false)}><X size={18} /></button>
           <h2 id="bill-payment-title">Choose how to pay</h2>
-          <p>Total for {activeService.toLowerCase()}: <strong>₦{Number(paymentAmount || 0).toLocaleString('en-NG')}</strong></p>
+          <p>Total for {activeService.toLowerCase()}: <strong>₦{totalPaymentAmount.toLocaleString('en-NG')}</strong>{vatAmount > 0 && <> (includes ₦{vatAmount.toLocaleString('en-NG')} VAT)</>}</p>
           <div className="payment-options">
             <button type="button" className={`pay-option ${paymentMethod === 'wallet' ? 'selected' : ''}`} aria-pressed={paymentMethod === 'wallet'} onClick={() => setPaymentMethod('wallet')}>
               <span className="pay-top"><span>Cardzip wallet</span><span className={`radio-dot ${paymentMethod === 'wallet' ? 'active' : ''}`} /></span>

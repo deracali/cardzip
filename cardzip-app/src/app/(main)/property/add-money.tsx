@@ -124,7 +124,6 @@ export default function AddMoneyScreen() {
             <Feather name="chevron-left" size={22} color="#12201B" />
           </TouchableOpacity>
           <Text style={styles.title}>Add money</Text>
-          <View style={styles.backButton} />
         </View>
 
         <View style={styles.intro}>
@@ -258,8 +257,8 @@ export default function AddMoneyScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#F3F7F4' },
   container: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 36, flexGrow: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  backButton: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E4EBE6' },
+  header: { minHeight: 42, position: 'relative', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: 20 },
+  backButton: { position: 'absolute', left: 0, width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E4EBE6' },
   title: { color: '#12201B', fontSize: 18, fontWeight: '800' },
   intro: { paddingHorizontal: 4, paddingBottom: 20 },
   introIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#DFF3E8', marginBottom: 14 },

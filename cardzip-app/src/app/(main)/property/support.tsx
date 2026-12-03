@@ -7,6 +7,7 @@ import { StyleSheet,
   Image,
   useWindowDimensions,
   Platform, } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import KeyboardAwareScrollView from '../../../components/KeyboardAwareScrollView';
@@ -72,7 +73,7 @@ export default function HelpSupportScreen() {
   const [replySubmitting, setReplySubmitting] = useState('');
   const [supportError, setSupportError] = useState('');
   const [supportNotice, setSupportNotice] = useState('');
-  const subjectInputRef = useRef<TextInput>(null);
+  const subjectInputRef = useRef<TextInputInstance>(null);
 
   const startSupportRequest = (requestSubject: string) => {
     setSubject(requestSubject);

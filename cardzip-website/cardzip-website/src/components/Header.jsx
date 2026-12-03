@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, Bell, CheckCheck, Menu, Wallet, X } from 'lucide-react'
+import { ArrowLeft, Bell, BellRing, CalendarCheck, CheckCheck, Gift, Menu, ReceiptText, ShoppingBag, Smartphone, Wallet, X } from 'lucide-react'
 import { getUserToken, userApi } from '../services/api'
 import CommunitySellerInbox from './CommunitySellerInbox'
 import CardzipLoader from './CardzipLoader'
+
+const notificationIconByCategory = {
+  business_appointment: CalendarCheck,
+  withdrawal: Wallet,
+  bill_payment: ReceiptText,
+  virtual_number: Smartphone,
+  gift_card: Gift,
+  store_order: ShoppingBag,
+}
+
+const getNotificationIcon = (category) => notificationIconByCategory[category] || BellRing
 
 
 export default function Header({ currentTab = 'home', routeKey, onSelectTab, onOpenDashboard, onOpenWallet, user, featureSettings }) {
@@ -258,8 +269,12 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
           {notificationsError && <p className="site-notification-error" role="alert">{notificationsError}</p>}
           {selectedNotification ? (() => {
             const notification = notifications.find((item) => item._id === selectedNotification._id) || selectedNotification
+            const NotificationIcon = getNotificationIcon(notification.category)
             return <article className="site-notification-detail">
-              <span className="site-notification-detail-category">{notification.category?.replaceAll('_', ' ') || 'Account update'}</span>
+              <div className="site-notification-detail-heading">
+                <span className="site-notification-icon"><NotificationIcon size={18} /></span>
+                <span className="site-notification-detail-category">{notification.category?.replaceAll('_', ' ') || 'Account update'}</span>
+              </div>
               <p>{notification.message}</p>
               {notification.reference && <div><strong>Reference</strong><span>{notification.reference}</span></div>}
               <time dateTime={notification.occurredAt}>{new Date(notification.occurredAt).toLocaleString()}</time>
@@ -275,10 +290,16 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
                   disabled={updatingNotificationId !== ''}
                   onClick={() => openNotification(notification)}
                 >
-                  <span className="site-notification-item-title">{notification.title}</span>
-                  <span className="site-notification-item-message">{notification.message}</span>
-                  <span className="site-notification-item-date">{new Date(notification.occurredAt).toLocaleString()}</span>
-                  <span className="site-notification-mark-read">{notification.readAt ? 'View details' : updatingNotificationId === notification._id ? 'Opening…' : 'View details'}</span>
+                  {(() => {
+                    const NotificationIcon = getNotificationIcon(notification.category)
+                    return <span className="site-notification-icon"><NotificationIcon size={18} /></span>
+                  })()}
+                  <span className="site-notification-item-copy">
+                    <span className="site-notification-item-title">{notification.title}</span>
+                    <span className="site-notification-item-message">{notification.message}</span>
+                    <span className="site-notification-item-date">{new Date(notification.occurredAt).toLocaleString()}</span>
+                    <span className="site-notification-mark-read">{notification.readAt ? 'View details' : updatingNotificationId === notification._id ? 'Opening…' : 'View details'}</span>
+                  </span>
                 </button>
               ))}</div>}
         </section>

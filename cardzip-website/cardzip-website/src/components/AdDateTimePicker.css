@@ -1,0 +1,16 @@
+.advertise-date-time-picker { display: grid; gap: 7px; color: #35493c; font-size: 11px; font-weight: 750; }
+.advertise-date-time-controls { display: grid; grid-template-columns: minmax(0,1fr) minmax(120px,.8fr); gap: 8px; }
+.advertise-date-button,.advertise-date-time-controls select { display: flex; width: 100%; min-height: 42px; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid #dbe5de; border-radius: 9px; background: #fff; color: #35493c; font: inherit; font-size: 11px; text-align: left; cursor: pointer; }
+.advertise-date-button svg { color: #087a4c; flex: 0 0 auto; }
+.advertise-calendar-wrap { position: relative; }
+.advertise-calendar { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: min(290px, calc(100vw - 54px)); padding: 12px; border: 1px solid #dbe5de; border-radius: 12px; background: #fff; box-shadow: 0 12px 30px rgba(20,45,29,.15); }
+.advertise-calendar-navigation { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; color: #203429; font-size: 12px; }
+.advertise-calendar-navigation button { display: grid; width: 30px; height: 30px; place-items: center; border: 0; border-radius: 7px; background: #f1faf4; color: #087a4c; cursor: pointer; }
+.advertise-calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; }
+.advertise-calendar-grid > * { display: grid; min-height: 31px; place-items: center; border: 0; border-radius: 7px; background: transparent; color: #35493c; font: inherit; font-size: 10px; }
+.advertise-calendar-grid .weekday { color: #829087; font-weight: 800; }
+.advertise-calendar-grid button { cursor: pointer; }
+.advertise-calendar-grid button:hover:not(:disabled),.advertise-calendar-grid button.selected { background: #087a4c; color: #fff; }
+.advertise-calendar-grid button:disabled { color: #c2cbc5; cursor: not-allowed; }
+.advertise-calendar-grid .calendar-blank { min-height: 31px; }
+@media(max-width:420px) { .advertise-date-time-controls { grid-template-columns: 1fr; } }

@@ -987,11 +987,15 @@ const styles = StyleSheet.create({
   },
   durationRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-start',
+    gap: 8,
     marginBottom: hp(2),
   },
   durationCard: {
-    flex: 0.31,
+    width: '30%',
+    flexGrow: 0,
+    flexShrink: 0,
     borderRadius: 12,
     padding: wp(2.8),
     alignItems: 'center',

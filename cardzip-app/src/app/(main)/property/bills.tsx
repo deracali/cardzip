@@ -11,7 +11,7 @@ import { StyleSheet,
   Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { Contact, requestPermissionsAsync } from 'expo-contacts';
+import { presentContactPickerAsync, requestPermissionsAsync } from 'expo-contacts/legacy';
 import { router, useLocalSearchParams } from 'expo-router';
 import PaymentOptionsSheet from '../../../components/PaymentOptionsSheet';
 import KeyboardAwareScrollView from '../../../components/KeyboardAwareScrollView';
@@ -590,10 +590,10 @@ const openPhoneContactPicker = async (target: 'phone' | 'electricity' | 'tv') =>
       return;
     }
 
-    const contact = await Contact.presentPicker();
+    const contact = await presentContactPickerAsync();
     if (!contact) return;
 
-    const phone = (await contact.getPhones()).find((entry) => entry.number?.trim())?.number;
+    const phone = contact.phoneNumbers?.find((entry) => entry.number?.trim())?.number;
     if (!phone) {
       showAlert('No phone number', 'This contact does not have a phone number saved.', 'warning');
       return;
@@ -1612,6 +1612,17 @@ const getIconBgColor = (type: 'success' | 'error' | 'warning' | 'info') => {
   }
 };
 
+const paymentSheetBaseAmount = activeTab === 'tv'
+  ? Number(tvVariations.find((item) => item.variation_code === selectedBundleCode)?.variation_amount) || 0
+  : activeTab === 'data'
+    ? Number(dataVariations.find((item) => item.variation_code === selectedBundleCode)?.variation_amount) || 0
+    : activeTab === 'waec'
+      ? Number(totalWaecAmount.replace(/,/g, '')) || 0
+      : activeTab === 'jamb'
+        ? Number(selectedJambVariation?.variation_amount) || 0
+        : Number(amount) || 0;
+const paymentSheetVatAmount = paymentSheetBaseAmount > 0 && ['electricity', 'tv'].includes(activeTab) ? 100 : 0;
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAwareScrollView
@@ -2488,15 +2499,9 @@ const getIconBgColor = (type: 'success' | 'error' | 'warning' | 'info') => {
 </Modal>
       <PaymentOptionsSheet
         visible={paymentSheetVisible}
-        amount={activeTab === 'tv'
-          ? Number(tvVariations.find((item) => item.variation_code === selectedBundleCode)?.variation_amount) || undefined
-          : activeTab === 'data'
-            ? Number(dataVariations.find((item) => item.variation_code === selectedBundleCode)?.variation_amount) || undefined
-            : activeTab === 'waec'
-              ? Number(totalWaecAmount.replace(/,/g, '')) || undefined
-              : activeTab === 'jamb'
-                ? Number(selectedJambVariation?.variation_amount) || undefined
-              : Number(amount) || undefined}
+        amount={paymentSheetBaseAmount > 0 ? paymentSheetBaseAmount + paymentSheetVatAmount : undefined}
+        baseAmount={paymentSheetBaseAmount > 0 ? paymentSheetBaseAmount : undefined}
+        vatAmount={paymentSheetVatAmount}
         walletBalance={Number(walletBalance) || 0}
         walletEnabled={Boolean(token)}
         providerLabel="Pay with Paystack"

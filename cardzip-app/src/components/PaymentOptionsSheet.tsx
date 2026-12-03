@@ -5,11 +5,14 @@ import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'reac
 interface PaymentOptionsSheetProps {
   visible: boolean;
   amount?: number;
+  baseAmount?: number;
+  vatAmount?: number;
   walletBalance?: number;
   walletEnabled?: boolean;
   allowInsufficientWallet?: boolean;
   providerLabel?: string;
   onClose: () => void;
+  onRefreshWallet?: () => void;
   onPayFromWallet?: () => void;
   onContinueWithProvider?: () => void;
 }
@@ -19,11 +22,14 @@ const formatCurrency = (amount: number) => `₦${amount.toLocaleString('en-NG', 
 export default function PaymentOptionsSheet({
   visible,
   amount,
+  baseAmount,
+  vatAmount = 0,
   walletBalance = 0,
   walletEnabled = false,
   allowInsufficientWallet = false,
   providerLabel = 'Pay with Paystack',
   onClose,
+  onRefreshWallet,
   onPayFromWallet,
   onContinueWithProvider,
 }: PaymentOptionsSheetProps) {
@@ -42,7 +48,13 @@ export default function PaymentOptionsSheet({
               <Text style={styles.title}>Choose payment method</Text>
               {hasAmount ? (
                 <>
-                  <Text style={styles.subtitle}>Amount due</Text>
+                  {vatAmount > 0 && baseAmount !== undefined ? (
+                    <>
+                      <Text style={styles.subtitle}>Bill amount · {formatCurrency(baseAmount)}</Text>
+                      <Text style={styles.subtitle}>VAT · {formatCurrency(vatAmount)}</Text>
+                    </>
+                  ) : null}
+                  <Text style={styles.subtitle}>Total due</Text>
                   <Text style={styles.amount}>{formatCurrency(Number(amount))}</Text>
                 </>
               ) : null}
@@ -70,6 +82,11 @@ export default function PaymentOptionsSheet({
             </View>
             <Feather name={canPayFromWallet ? 'chevron-right' : 'lock'} size={18} color="#64748B" />
           </TouchableOpacity>
+          {walletEnabled && onRefreshWallet ? (
+            <TouchableOpacity style={styles.refreshWallet} onPress={onRefreshWallet}>
+              <Text style={styles.refreshWalletText}>Refresh wallet balance</Text>
+            </TouchableOpacity>
+          ) : null}
 
           {onContinueWithProvider ? (
             <TouchableOpacity style={styles.option} onPress={onContinueWithProvider}>
@@ -115,4 +132,6 @@ const styles = StyleSheet.create({
   optionCopy: { flex: 1 },
   optionTitle: { color: '#0F172A', fontSize: 14, fontWeight: '700' },
   optionSubtitle: { color: '#64748B', fontSize: 11, marginTop: 4 },
+  refreshWallet: { alignSelf: 'flex-start', marginTop: -4, marginBottom: 8, paddingVertical: 5 },
+  refreshWalletText: { color: '#047857', fontSize: 11, fontWeight: '600' },
 });

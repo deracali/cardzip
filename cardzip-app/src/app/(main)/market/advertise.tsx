@@ -1,17 +1,31 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
-import { fetchAdPlacementsApi, AdPlacement, createAdCampaignApi, createPushAdCampaignApi, fetchMyAdCampaignsApi, fetchMyPushAdCampaignsApi, fetchPushAdPricingApi, PushAdCampaign, uploadAdCreativeApi } from '../../../services/api/advertisementApi';
+import { fetchAdPlacementsApi, AdPlacement, createAdCampaignApi, createPushAdCampaignApi, fetchMyAdCampaignsApi, fetchMyPushAdCampaignsApi, fetchPushAdPricingApi, PushAdCampaign, uploadAdCreativeApi, payBannerAdWithWalletApi, payPushAdWithWalletApi } from '../../../services/api/advertisementApi';
 import { initializeBannerAdPaymentApi, initializePushAdPaymentApi, verifyBannerAdPaymentApi, verifyPushAdPaymentApi } from '../../../services/api/paymentApi';
 import { isDefinitivePaystackFailure, openPaystackCheckout, verifyPaystackUntilSettled } from '../../../services/api/paystackFlow';
 import { useAppSelector } from '../../../store';
 import { formatNaira } from '../../../utils/currency';
+import PaymentOptionsSheet from '../../../components/PaymentOptionsSheet';
+import { fetchWalletBalanceApi } from '../../../services/api/walletApi';
 
 const callbackUrl = process.env.EXPO_PUBLIC_PAYSTACK_CALLBACK_URL?.trim();
+
+const formatDateInput = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const pushTimeOptions = Array.from({ length: 48 }, (_, index) => {
+  const hour = String(Math.floor(index / 2)).padStart(2, '0');
+  return `${hour}:${index % 2 ? '30' : '00'}`;
+});
 
 export default function AdvertiseScreen() {
   const router = useRouter();
@@ -26,6 +40,14 @@ export default function AdvertiseScreen() {
   const [pushDestinationUrl, setPushDestinationUrl] = useState('');
   const [pushRequestedDate, setPushRequestedDate] = useState('');
   const [pushRequestedTime, setPushRequestedTime] = useState('');
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date());
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [timePickerOpen, setTimePickerOpen] = useState(false);
+  const [paymentTarget, setPaymentTarget] = useState<'banner' | 'push' | null>(null);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [walletAvailable, setWalletAvailable] = useState(false);
+  const [pendingBannerCampaignId, setPendingBannerCampaignId] = useState('');
+  const [pendingPushCampaignId, setPendingPushCampaignId] = useState('');
   const [selectedKey, setSelectedKey] = useState('');
   const [months, setMonths] = useState<1 | 12>(1);
   const [title, setTitle] = useState('');
@@ -35,8 +57,15 @@ export default function AdvertiseScreen() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const placement = placements.find((item) => item.key === selectedKey);
   const price = useMemo(() => Number(placement?.durationPrices.find((item) => item.months === months)?.price || 0), [months, placement]);
+  const calendarDays = useMemo(() => {
+    const firstDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1).getDay();
+    const count = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate();
+    return [...Array(firstDay).fill(null), ...Array.from({ length: count }, (_, index) => index + 1)];
+  }, [calendarMonth]);
+  const todayString = formatDateInput(new Date());
 
   useEffect(() => {
     if (!token) return undefined;
@@ -53,6 +82,21 @@ export default function AdvertiseScreen() {
       })
       .catch((requestError: unknown) => setError(requestError instanceof Error ? requestError.message : 'Could not load advertising options.'))
       .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let active = true;
+    fetchWalletBalanceApi(token)
+      .then((wallet) => {
+        if (!active) return;
+        setWalletBalance(Number(wallet.balance) || 0);
+        setWalletAvailable(true);
+      })
+      .catch((walletError: unknown) => {
+        if (active) setError(walletError instanceof Error ? walletError.message : 'Could not load your wallet balance.');
+      });
     return () => { active = false; };
   }, [token]);
 
@@ -82,14 +126,32 @@ export default function AdvertiseScreen() {
     }
   };
 
-  const submitCampaign = async () => {
+  const submitCampaign = async (method: 'wallet' | 'paystack') => {
     if (!token || !placement || !imageUrl || submitting) return;
     setSubmitting(true);
     setError('');
+    setNotice('');
     try {
-      const reservation = await createAdCampaignApi(token, { placementKey: placement.key, months, title, copy, imageUrl, destinationUrl });
+      let campaignId = pendingBannerCampaignId;
+      if (!campaignId) {
+        const reservation = await createAdCampaignApi(token, { placementKey: placement.key, months, title, copy, imageUrl, destinationUrl });
+        campaignId = reservation.campaignId;
+        setPendingBannerCampaignId(campaignId);
+      }
+      if (method === 'wallet') {
+        const result = await payBannerAdWithWalletApi(token, campaignId);
+        setCampaigns((current) => [result.campaign, ...current.filter((item) => item._id !== result.campaign._id)]);
+        setWalletBalance(result.balance);
+        setPendingBannerCampaignId('');
+        setTitle('');
+        setCopy('');
+        setDestinationUrl('');
+        setImageUrl('');
+        setNotice('Payment complete. Your banner campaign is waiting for Cardzip review.');
+        return;
+      }
       const returnUrl = callbackUrl || Linking.createURL('payment/callback', { scheme: 'cardzip' });
-      const payment = await initializeBannerAdPaymentApi(token, reservation.campaignId, returnUrl);
+      const payment = await initializeBannerAdPaymentApi(token, campaignId, returnUrl);
       await openPaystackCheckout(payment.authorizationUrl, returnUrl);
       const verification = await verifyPaystackUntilSettled({
         verify: () => verifyBannerAdPaymentApi(token, payment.reference),
@@ -102,7 +164,8 @@ export default function AdvertiseScreen() {
       setCopy('');
       setDestinationUrl('');
       setImageUrl('');
-      setError('Payment confirmed. Your campaign is reserved and awaiting creative review.');
+      setPendingBannerCampaignId('');
+      setNotice('Payment confirmed. Your campaign is reserved and awaiting creative review.');
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Could not complete this campaign payment.');
       if (isDefinitivePaystackFailure(submitError)) {
@@ -113,7 +176,7 @@ export default function AdvertiseScreen() {
     }
   };
 
-  const submitPushCampaign = async () => {
+  const submitPushCampaign = async (method: 'wallet' | 'paystack') => {
     if (!token || submitting) return;
     const requestedSendAt = new Date(`${pushRequestedDate}T${pushRequestedTime}:00`);
     if (!Number.isFinite(requestedSendAt.getTime()) || requestedSendAt <= new Date()) {
@@ -122,15 +185,34 @@ export default function AdvertiseScreen() {
     }
     setSubmitting(true);
     setError('');
+    setNotice('');
     try {
-      const request = await createPushAdCampaignApi(token, {
-        title: pushTitle,
-        body: pushBody,
-        destinationUrl: pushDestinationUrl,
-        requestedSendAt: requestedSendAt.toISOString(),
-      });
+      let campaignId = pendingPushCampaignId;
+      if (!campaignId) {
+        const request = await createPushAdCampaignApi(token, {
+          title: pushTitle,
+          body: pushBody,
+          destinationUrl: pushDestinationUrl,
+          requestedSendAt: requestedSendAt.toISOString(),
+        });
+        campaignId = request.campaignId;
+        setPendingPushCampaignId(campaignId);
+      }
+      if (method === 'wallet') {
+        const result = await payPushAdWithWalletApi(token, campaignId);
+        setPushCampaigns((current) => [result.campaign, ...current.filter((item) => item._id !== result.campaign._id)]);
+        setWalletBalance(result.balance);
+        setPendingPushCampaignId('');
+        setPushTitle('');
+        setPushBody('');
+        setPushDestinationUrl('');
+        setPushRequestedDate('');
+        setPushRequestedTime('');
+        setNotice('Payment complete. Your push notification request is waiting for Cardzip review.');
+        return;
+      }
       const returnUrl = callbackUrl || Linking.createURL('payment/callback', { scheme: 'cardzip' });
-      const payment = await initializePushAdPaymentApi(token, request.campaignId, returnUrl);
+      const payment = await initializePushAdPaymentApi(token, campaignId, returnUrl);
       await openPaystackCheckout(payment.authorizationUrl, returnUrl);
       await verifyPaystackUntilSettled({
         verify: () => verifyPushAdPaymentApi(token, payment.reference),
@@ -144,7 +226,8 @@ export default function AdvertiseScreen() {
       setPushDestinationUrl('');
       setPushRequestedDate('');
       setPushRequestedTime('');
-      setError('Payment confirmed. Your push notification request is waiting for Cardzip review.');
+      setPendingPushCampaignId('');
+      setNotice('Payment confirmed. Your push notification request is waiting for Cardzip review.');
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Could not complete this push advertisement payment.');
       if (isDefinitivePaystackFailure(submitError)) {
@@ -159,7 +242,7 @@ export default function AdvertiseScreen() {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <TouchableOpacity style={styles.back} onPress={() => router.back()}><Feather name="arrow-left" size={16} color="#52665A" /><Text style={styles.backText}>Back to market</Text></TouchableOpacity>
-        <View style={styles.heading}><Text style={styles.eyebrow}>CARDZIP MOBILE ADVERTISING</Text><Text style={styles.title}>Promote your business</Text><Text style={styles.subtitle}>Choose an app placement, pay securely with Paystack, and get reviewed before your banner goes live.</Text></View>
+        <View style={styles.heading}><Text style={styles.eyebrow}>CARDZIP MOBILE ADVERTISING</Text><Text style={styles.title}>Promote your business</Text><Text style={styles.subtitle}>Choose an app placement, pay securely with your Cardzip wallet or Paystack, and get reviewed before your banner goes live.</Text></View>
         {loading && token ? <ActivityIndicator color="#087A4C" /> : (
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>Create a campaign</Text>
@@ -182,10 +265,11 @@ export default function AdvertiseScreen() {
             <Text style={styles.label}>Destination link (optional)</Text><TextInput style={styles.input} value={destinationUrl} onChangeText={setDestinationUrl} autoCapitalize="none" keyboardType="url" placeholder="https://your-business.com" />
             <TouchableOpacity style={styles.uploadButton} disabled={submitting} onPress={() => void chooseImage()}><Feather name="image" size={17} color="#087A4C" /><Text style={styles.uploadText}>{imageUrl ? 'Change banner image' : 'Choose banner image'}</Text></TouchableOpacity>
             {imageUrl && <Image source={{ uri: imageUrl }} style={styles.preview} resizeMode="cover" />}
-            {price > 0 && <View style={styles.total}><Text style={styles.totalLabel}>Pay securely via Paystack</Text><Text style={styles.totalPrice}>{formatNaira(price)}</Text></View>}
+            {price > 0 && <View style={styles.total}><Text style={styles.totalLabel}>Total campaign cost</Text><Text style={styles.totalPrice}>{formatNaira(price)}</Text></View>}
             {!token || error ? <Text accessibilityRole="alert" style={styles.error}>{token ? error : 'Sign in to create and manage advertising campaigns.'}</Text> : null}
-            <TouchableOpacity style={[styles.submitButton, (!placement?.active || !price || !imageUrl || title.trim().length < 3 || copy.trim().length < 8 || submitting) && styles.disabled]} disabled={!placement?.active || !price || !imageUrl || title.trim().length < 3 || copy.trim().length < 8 || submitting} onPress={() => void submitCampaign()}>
-              {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Pay & submit for review</Text>}
+            {notice ? <Text style={styles.success}>{notice}</Text> : null}
+            <TouchableOpacity style={[styles.submitButton, (!placement?.active || !price || !imageUrl || title.trim().length < 3 || copy.trim().length < 8 || submitting) && styles.disabled]} disabled={!placement?.active || !price || !imageUrl || title.trim().length < 3 || copy.trim().length < 8 || submitting} onPress={() => setPaymentTarget('banner')}>
+              {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Choose payment method</Text>}
             </TouchableOpacity>
             </> : <>
               <Text style={styles.label}>Notification title</Text>
@@ -194,17 +278,25 @@ export default function AdvertiseScreen() {
               <TextInput style={[styles.input, styles.multiline]} value={pushBody} onChangeText={setPushBody} maxLength={500} multiline placeholder="Write the message Cardzip users will receive." />
               <Text style={styles.label}>Destination link (optional)</Text>
               <TextInput style={styles.input} value={pushDestinationUrl} onChangeText={setPushDestinationUrl} autoCapitalize="none" keyboardType="url" placeholder="https://your-business.com" />
-              <Text style={styles.label}>Requested send date (YYYY-MM-DD)</Text>
-              <TextInput style={styles.input} value={pushRequestedDate} onChangeText={setPushRequestedDate} placeholder="2026-12-10" />
-              <Text style={styles.label}>Requested send time (24-hour, local)</Text>
-              <TextInput style={styles.input} value={pushRequestedTime} onChangeText={setPushRequestedTime} placeholder="09:30" />
+              <Text style={styles.label}>Requested send date and time</Text>
+              <View style={styles.dateTimeRow}>
+                <TouchableOpacity style={styles.dateTimeButton} onPress={() => { setCalendarMonth(pushRequestedDate ? new Date(`${pushRequestedDate}T12:00:00`) : new Date()); setDatePickerOpen(true); }}>
+                  <Feather name="calendar" size={15} color="#087A4C" />
+                  <Text style={styles.dateTimeButtonText}>{pushRequestedDate ? new Date(`${pushRequestedDate}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Choose date'}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.dateTimeButton} onPress={() => setTimePickerOpen(true)}>
+                  <Feather name="clock" size={15} color="#087A4C" />
+                  <Text style={styles.dateTimeButtonText}>{pushRequestedTime || 'Choose time'}</Text>
+                </TouchableOpacity>
+              </View>
               <Text style={styles.setupNote}>Cardzip reviews your paid request and sets the final send time. Delivery is to all users with valid push devices; aggregate results appear below.</Text>
               {pushAdFee > 0
-                ? <View style={styles.total}><Text style={styles.totalLabel}>One-time fee via Paystack</Text><Text style={styles.totalPrice}>{formatNaira(pushAdFee)}</Text></View>
+                ? <View style={styles.total}><Text style={styles.totalLabel}>One-time fee</Text><Text style={styles.totalPrice}>{formatNaira(pushAdFee)}</Text></View>
                 : <Text style={styles.setupNote}>One-time push advertising is temporarily unavailable while Cardzip configures its fee.</Text>}
               {!token || error ? <Text accessibilityRole="alert" style={styles.error}>{token ? error : 'Sign in to create and manage advertising campaigns.'}</Text> : null}
-              <TouchableOpacity style={[styles.submitButton, (pushAdFee < 1 || pushTitle.trim().length < 3 || pushBody.trim().length < 8 || !pushRequestedDate || !pushRequestedTime || submitting) && styles.disabled]} disabled={pushAdFee < 1 || pushTitle.trim().length < 3 || pushBody.trim().length < 8 || !pushRequestedDate || !pushRequestedTime || submitting} onPress={() => void submitPushCampaign()}>
-                {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Pay & submit for review</Text>}
+              {notice ? <Text style={styles.success}>{notice}</Text> : null}
+              <TouchableOpacity style={[styles.submitButton, (pushAdFee < 1 || pushTitle.trim().length < 3 || pushBody.trim().length < 8 || !pushRequestedDate || !pushRequestedTime || submitting) && styles.disabled]} disabled={pushAdFee < 1 || pushTitle.trim().length < 3 || pushBody.trim().length < 8 || !pushRequestedDate || !pushRequestedTime || submitting} onPress={() => setPaymentTarget('push')}>
+                {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Choose payment method</Text>}
               </TouchableOpacity>
             </>}
           </View>
@@ -222,6 +314,16 @@ export default function AdvertiseScreen() {
                 <Text style={styles.optionHint}>Scheduled {new Date(campaign.startAt).toLocaleDateString()} – {new Date(campaign.endAt).toLocaleDateString()}</Text>
                 <Text style={styles.analyticsLabel}>ANALYTICS</Text>
                 <Text style={styles.performanceMetrics}>{campaign.impressions ?? 0} unique impressions  ·  {campaign.clicks ?? 0} unique clicks  ·  {campaign.clickThroughRate ?? 0}% CTR</Text>
+                {campaign.status === 'rejected' ? <Text style={campaign.refundStatus === 'failed' ? styles.error : styles.optionHint}>
+                  {campaign.refundStatus === 'completed'
+                    ? 'Refund completed.'
+                    : campaign.refundStatus === 'pending'
+                      ? 'Refund requested and processing.'
+                      : campaign.refundStatus === 'failed'
+                        ? `Refund needs attention: ${campaign.refundFailureReason || 'Contact Cardzip support.'}`
+                        : 'Refund status unavailable. Contact Cardzip support.'}
+                  {campaign.refundReference ? ` Reference: ${campaign.refundReference}` : ''}
+                </Text> : null}
               </View>
             </View>;
           })}
@@ -238,11 +340,92 @@ export default function AdvertiseScreen() {
               {campaign.scheduledAt ? <Text style={styles.optionHint}>Scheduled {new Date(campaign.scheduledAt).toLocaleString()}</Text> : null}
               {campaign.sentAt ? <Text style={styles.performanceMetrics}>{campaign.accepted || 0} accepted by Expo · {campaign.failed || 0} failed · {campaign.devices || 0} unique devices</Text> : null}
               {campaign.reviewNote ? <Text style={styles.error}>{campaign.reviewNote}</Text> : null}
+              {campaign.status === 'rejected' ? <Text style={campaign.refundStatus === 'failed' ? styles.error : styles.optionHint}>
+                {campaign.refundStatus === 'completed'
+                  ? 'Refund completed.'
+                  : campaign.refundStatus === 'pending'
+                    ? 'Refund requested and processing.'
+                    : campaign.refundStatus === 'failed'
+                      ? `Refund needs attention: ${campaign.refundFailureReason || 'Contact Cardzip support.'}`
+                      : 'Refund status unavailable. Contact Cardzip support.'}
+                {campaign.refundReference ? ` Reference: ${campaign.refundReference}` : ''}
+              </Text> : null}
             </View>
           ))}
           {pushCampaigns.length === 0 && (!loading || !token) ? <Text style={styles.optionHint}>Paid requests, review decisions, schedules and delivery totals will appear here.</Text> : null}
         </View>
       </ScrollView>
+      <PaymentOptionsSheet
+        visible={paymentTarget !== null}
+        amount={paymentTarget === 'push' ? pushAdFee : price}
+        walletBalance={walletBalance}
+        walletEnabled={walletAvailable}
+        providerLabel="Pay with Paystack"
+        onClose={() => setPaymentTarget(null)}
+        onRefreshWallet={() => {
+          if (!token) return;
+          void fetchWalletBalanceApi(token).then((wallet) => {
+            setWalletBalance(Number(wallet.balance) || 0);
+            setWalletAvailable(true);
+          }).catch((walletError: unknown) => {
+            const message = walletError instanceof Error ? walletError.message : 'Could not refresh your wallet balance.';
+            setError(message);
+            Alert.alert('Wallet balance unavailable', message);
+          });
+        }}
+        onPayFromWallet={paymentTarget ? () => {
+          const target = paymentTarget;
+          setPaymentTarget(null);
+          void (target === 'banner' ? submitCampaign('wallet') : submitPushCampaign('wallet'));
+        } : undefined}
+        onContinueWithProvider={paymentTarget ? () => {
+          const target = paymentTarget;
+          setPaymentTarget(null);
+          void (target === 'banner' ? submitCampaign('paystack') : submitPushCampaign('paystack'));
+        } : undefined}
+      />
+      <Modal visible={datePickerOpen} transparent animationType="fade" onRequestClose={() => setDatePickerOpen(false)}>
+        <Pressable style={styles.pickerBackdrop} onPress={() => setDatePickerOpen(false)}>
+          <Pressable style={styles.pickerModal} onPress={(event) => event.stopPropagation()}>
+            <View style={styles.pickerHeader}>
+              <Text style={styles.pickerTitle}>Choose send date</Text>
+              <TouchableOpacity onPress={() => setDatePickerOpen(false)} accessibilityLabel="Close calendar"><Feather name="x" size={20} color="#52665A" /></TouchableOpacity>
+            </View>
+            <View style={styles.calendarNavigation}>
+              <TouchableOpacity style={styles.monthArrow} onPress={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))}><Feather name="chevron-left" size={18} color="#193A29" /></TouchableOpacity>
+              <Text style={styles.calendarMonth}>{calendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
+              <TouchableOpacity style={styles.monthArrow} onPress={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))}><Feather name="chevron-right" size={18} color="#193A29" /></TouchableOpacity>
+            </View>
+            <View style={styles.calendarGrid}>
+              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => <Text key={`${day}-${index}`} style={styles.weekday}>{day}</Text>)}
+              {calendarDays.map((day, index) => {
+                if (!day) return <View key={`blank-${index}`} style={styles.calendarCell} />;
+                const date = formatDateInput(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day));
+                const isPast = date < todayString;
+                const selected = date === pushRequestedDate;
+                return <TouchableOpacity key={date} style={[styles.calendarCell, selected && styles.calendarSelected]} disabled={isPast} onPress={() => { setPushRequestedDate(date); setDatePickerOpen(false); }}>
+                  <Text style={[styles.calendarDay, isPast && styles.calendarDisabled, selected && styles.calendarSelectedText]}>{day}</Text>
+                </TouchableOpacity>;
+              })}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Modal visible={timePickerOpen} transparent animationType="slide" onRequestClose={() => setTimePickerOpen(false)}>
+        <Pressable style={styles.pickerBackdrop} onPress={() => setTimePickerOpen(false)}>
+          <Pressable style={styles.timePickerModal} onPress={(event) => event.stopPropagation()}>
+            <View style={styles.pickerHeader}>
+              <Text style={styles.pickerTitle}>Choose send time</Text>
+              <TouchableOpacity onPress={() => setTimePickerOpen(false)} accessibilityLabel="Close time picker"><Feather name="x" size={20} color="#52665A" /></TouchableOpacity>
+            </View>
+            <ScrollView style={styles.timeOptions} contentContainerStyle={styles.timeOptionsContent}>
+              {pushTimeOptions.map((time) => <TouchableOpacity key={time} style={[styles.timeOption, pushRequestedTime === time && styles.timeOptionSelected]} onPress={() => { setPushRequestedTime(time); setTimePickerOpen(false); }}>
+                <Text style={[styles.timeOptionText, pushRequestedTime === time && styles.timeOptionTextSelected]}>{new Date(`2000-01-01T${time}`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</Text>
+              </TouchableOpacity>)}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -280,6 +463,31 @@ const styles = StyleSheet.create({
   total: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderRadius: 9, backgroundColor: '#F3F8F4' },
   totalLabel: { color: '#617067', fontSize: 11 },
   totalPrice: { color: '#087A4C', fontSize: 17, fontWeight: '800' },
+  dateTimeRow: { flexDirection: 'row', gap: 8 },
+  dateTimeButton: { flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, borderWidth: 1, borderColor: '#DBE5DE', borderRadius: 9, backgroundColor: '#FFF' },
+  dateTimeButtonText: { color: '#35493C', fontSize: 11, fontWeight: '600' },
+  success: { padding: 10, borderRadius: 8, backgroundColor: '#EAF7EE', color: '#087A4C', fontSize: 10, lineHeight: 15 },
+  pickerBackdrop: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(2, 6, 23, 0.52)' },
+  pickerModal: { padding: 16, borderRadius: 16, backgroundColor: '#FFF' },
+  pickerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
+  pickerTitle: { color: '#193A29', fontSize: 15, fontWeight: '800' },
+  calendarNavigation: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  monthArrow: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: '#F1FAF4' },
+  calendarMonth: { color: '#193A29', fontSize: 13, fontWeight: '800' },
+  calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  weekday: { width: '14.285%', height: 34, textAlign: 'center', textAlignVertical: 'center', color: '#829087', fontSize: 10, fontWeight: '800' },
+  calendarCell: { width: '14.285%', height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  calendarDay: { color: '#35493C', fontSize: 11, fontWeight: '600' },
+  calendarDisabled: { color: '#C2CBC5' },
+  calendarSelected: { backgroundColor: '#087A4C' },
+  calendarSelectedText: { color: '#FFF', fontWeight: '800' },
+  timePickerModal: { maxHeight: '75%', padding: 16, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: '#FFF' },
+  timeOptions: { maxHeight: 360 },
+  timeOptionsContent: { gap: 6, paddingBottom: 8 },
+  timeOption: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: '#E0E8E2', borderRadius: 8 },
+  timeOptionSelected: { borderColor: '#07804E', backgroundColor: '#F1FAF4' },
+  timeOptionText: { color: '#35493C', fontSize: 12 },
+  timeOptionTextSelected: { color: '#087A4C', fontWeight: '800' },
   submitButton: { minHeight: 45, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: '#087A4C' },
   disabled: { opacity: 0.5 },
   submitText: { color: '#FFF', fontSize: 12, fontWeight: '800' },

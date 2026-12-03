@@ -893,6 +893,7 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
       setRefreshKey((current) => current + 1)
     } catch (requestError) {
       setAdSettingsError(requestError.message)
+      if (status === 'rejected') setRefreshKey((current) => current + 1)
     } finally {
       setReviewingCampaignId('')
     }
@@ -942,6 +943,7 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
       setRefreshKey((current) => current + 1)
     } catch (requestError) {
       setAdSettingsError(requestError.message)
+      if (status === 'rejected') setRefreshKey((current) => current + 1)
     } finally {
       setReviewingPushAdId('')
     }
@@ -1477,7 +1479,12 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
                         <td><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><img src={campaign.imageUrl} alt="" loading="lazy" style={{ width: 78, height: 52, borderRadius: 7, objectFit: 'cover' }} /><span><strong>{campaign.title}</strong><small className="ecom-shop-description">{campaign.copy}</small></span></div></td>
                         <td>{campaign.advertiser?.name || 'Unknown'}<small className="ecom-shop-description">{campaign.advertiser?.email || ''}</small></td>
                         <td>{campaign.placementName}<small className="ecom-shop-description">{campaign.platform} · {campaign.months} month(s) · {new Date(campaign.startAt).toLocaleDateString()} – {new Date(campaign.endAt).toLocaleDateString()}</small></td>
-                        <td>{formatNaira(campaign.amount)}<small className="ecom-shop-description">{campaign.paymentReference || 'Paystack confirmed'}</small></td>
+                        <td>{formatNaira(campaign.amount)}<small className="ecom-shop-description">{campaign.paymentReference || 'Paystack confirmed'}</small>
+                          {campaign.status === 'rejected' && <small className="ecom-shop-description">
+                            Refund: {campaign.refundStatus || 'status unavailable'}
+                            {campaign.refundFailureReason ? ` · ${campaign.refundFailureReason}` : ''}
+                          </small>}
+                        </td>
                         <td>{(campaign.impressions || 0).toLocaleString()} impressions<small className="ecom-shop-description">{(campaign.clicks || 0).toLocaleString()} clicks · {campaign.clickThroughRate || 0}% CTR</small></td>
                         <td className="text-right">{campaign.status === 'pending_review' ? <div className="ecom-product-actions">
                           <button type="button" className="btn-table-action" disabled={reviewingCampaignId === campaign._id} onClick={() => void reviewAdvertisement(campaign, 'approved')}><Check size={14} /> Approve</button>

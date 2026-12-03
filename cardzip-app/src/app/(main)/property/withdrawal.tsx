@@ -13,6 +13,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useAppSelector } from '../../../store';
 import FeedbackModal from '../components/FeedbackModal';
 import KeyboardAwareScrollView from '../../../components/KeyboardAwareScrollView';
+import NotificationCategoryIcon from '../../../components/NotificationCategoryIcon';
 import {
   fetchWalletAccountApi,
   fetchWalletBalanceApi,
@@ -388,7 +389,7 @@ export default function WithdrawScreen() {
                     onPress={() => { void markNotificationRead(notification); }}
                   >
                     <View style={styles.notificationIcon}>
-                      <Feather name="bell" size={16} color="#087A40" />
+                      <NotificationCategoryIcon category={notification.category} size={17} color="#087A40" />
                     </View>
                     <View style={styles.notificationCopy}>
                       <Text style={styles.notificationTitle}>{notification.title}</Text>

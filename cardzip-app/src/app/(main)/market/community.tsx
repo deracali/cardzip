@@ -455,7 +455,7 @@ export default function CommunityMarketScreen({ manageOnly = false }: { manageOn
               <Text style={styles.listingTitle}>{listing.title}</Text>
               <Text style={styles.conditionLabel}>{listing.condition === 'used' ? 'Used' : 'Brand new'}</Text>
               <Text style={styles.price}>{Number(listing.price) === 0 ? 'Free' : formatNaira(Number(listing.price))}</Text>
-              <Text style={styles.description} numberOfLines={3}>{listing.description}</Text>
+              <Text style={styles.description} numberOfLines={2}>{listing.description}</Text>
               <Text style={styles.seller}>Listed by {listing.sellerName}</Text>
               </TouchableOpacity>
               {manageOnly && !listing.isDigitalAsset && String(user?.id || '') === listing.sellerId ? <>

@@ -113,7 +113,7 @@ export default function BillHistoryPage({ onNavigate }) {
   const settledCount = entries.filter((entry) => ['completed', 'failed'].includes(entry.status)).length
   const stats = [
     { label: 'Bill payments', value: loading ? <CardzipLoader compact label="Loading bill count" /> : String(pagination.totalItems), icon: ReceiptText, tone: 'green' },
-    { label: 'This month', value: formatNaira(currentMonthEntries.filter((entry) => entry.status === 'completed').reduce((sum, entry) => sum + entry.amount, 0)), icon: BanknoteArrowUp, tone: 'amber' },
+    { label: 'This month', value: formatNaira(currentMonthEntries.filter((entry) => entry.status === 'completed').reduce((sum, entry) => sum + Number(entry.totalAmount ?? (entry.amount + Number(entry.vatAmount || 0))), 0)), icon: BanknoteArrowUp, tone: 'amber' },
     { label: 'Success rate', value: settledCount ? `${((completedCount / settledCount) * 100).toFixed(1)}%` : '—', icon: ShieldCheck, tone: 'green' },
   ]
 
@@ -155,7 +155,6 @@ export default function BillHistoryPage({ onNavigate }) {
           <table className="orders-table">
             <thead>
               <tr>
-                <th>REFERENCE</th>
                 <th>SERVICE</th>
                 <th>DATE</th>
                 <th>AMOUNT</th>
@@ -165,7 +164,7 @@ export default function BillHistoryPage({ onNavigate }) {
             <tbody>
               {!loading && entries.map((entry) => (
                 <tr
-                  key={entry.reference}
+                  key={entry._id || entry.reference}
                   className="bill-history-row"
                   role="button"
                   tabIndex={0}
@@ -178,20 +177,19 @@ export default function BillHistoryPage({ onNavigate }) {
                     }
                   }}
                 >
-                  <td className="order-num">{entry.reference}</td>
                   <td>
                     <span className="item-title">{entry.serviceName}</span>
                     <span className="item-sub">{entry.category}</span>
                   </td>
                   <td className="date-txt bill-history-date">{formatDate(entry.createdAt)}</td>
-                  <td className="price-txt">{formatNaira(entry.amount)}</td>
+                  <td className="price-txt">{formatNaira(entry.totalAmount ?? (entry.amount + Number(entry.vatAmount || 0)))}</td>
                   <td>
                     <span className={`status-pill ${entry.status === 'completed' ? 'successful' : entry.status}`}>{entry.status === 'completed' ? 'SUCCESSFUL' : entry.status.toUpperCase()}</span>
                   </td>
                 </tr>
               ))}
-              {!loading && entries.length === 0 && <tr><td colSpan="5" className="date-txt">No bill payments found.</td></tr>}
-              {loading && <tr><td colSpan="5" className="date-txt"><CardzipLoader compact label="Loading bill history" /></td></tr>}
+              {!loading && entries.length === 0 && <tr><td colSpan="4" className="date-txt">No bill payments found.</td></tr>}
+              {loading && <tr><td colSpan="4" className="date-txt"><CardzipLoader compact label="Loading bill history" /></td></tr>}
             </tbody>
           </table>
           {error && <p className="wallet-notice error" role="alert">{error}</p>}
@@ -211,7 +209,6 @@ export default function BillHistoryPage({ onNavigate }) {
             <div className="steps-tracker">
               {entries[0] && <>
                 <div className="step-node active"><span>{entries[0].status === 'completed' ? '✓ Payment successful' : entries[0].status.toUpperCase()}</span><span className="time-sub">{formatDate(entries[0].createdAt)}</span></div>
-                <div className="step-node active"><span>Reference</span><span className="time-sub">{entries[0].reference}</span></div>
                 <div className="step-node"><span>Amount</span><span className="time-sub">{formatNaira(entries[0].amount)}</span></div>
               </>}
             </div>

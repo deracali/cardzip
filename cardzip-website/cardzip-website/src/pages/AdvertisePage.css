@@ -47,6 +47,16 @@
 .advertise-image-preview { width: 100%; max-height: 220px; border-radius: 10px; object-fit: cover; }
 .advertise-total { display: flex; align-items: center; justify-content: space-between; padding: 13px; border-radius: 10px; background: #f3f8f4; color: #617067; font-size: 11px; }
 .advertise-total strong { color: #087a4c; font-size: 18px; }
+.advertise-payment-picker { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.advertise-payment-picker legend { margin-bottom: 2px; color: #35493c; font-size: 11px; font-weight: 750; }
+.advertise-payment-picker > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.advertise-payment-picker button { display: grid; gap: 5px; min-height: 61px; padding: 10px; border: 1px solid #dbe5de; border-radius: 9px; background: #fff; color: #35493c; text-align: left; cursor: pointer; }
+.advertise-payment-picker button.selected { border-color: #07804e; background: #f1faf4; box-shadow: 0 0 0 1px #d9f1e1; }
+.advertise-payment-picker button strong { font-size: 11px; }
+.advertise-payment-picker button small,.advertise-wallet-insufficient { color: #758178; font-size: 9px; line-height: 1.4; }
+.advertise-payment-picker .advertise-wallet-refresh { min-height: 28px; padding: 3px 0; border: 0; background: transparent; color: #087a4c; font-size: 10px; font-weight: 750; }
+.advertise-wallet-insufficient { color: #a34538; }
+.advertise-success { margin: 0; padding: 10px 11px; border-radius: 8px; background: #eaf7ee; color: #087a4c; font-size: 10px; line-height: 1.5; }
 .advertise-submit { display: inline-flex; min-height: 45px; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 9px; background: #087a4c; color: white; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
 .advertise-submit:hover:not(:disabled) { background: #06643e; }
 .advertise-submit:disabled { opacity: .55; cursor: not-allowed; }

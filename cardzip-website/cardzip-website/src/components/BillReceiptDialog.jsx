@@ -14,6 +14,8 @@ export default function BillReceiptDialog({ bill, status, message, onClose }) {
   const resultStatus = succeeded ? 'successful' : pending ? 'processing' : 'failed'
   const failureReason = bill.failureReason || message || ''
   const close = onClose || (() => {})
+  const vatAmount = Number(bill.vatAmount || 0)
+  const totalAmount = Number(bill.totalAmount ?? (Number(bill.amount || 0) + vatAmount))
 
   const handleDownload = async () => {
     setDownloadError('')
@@ -37,7 +39,9 @@ export default function BillReceiptDialog({ bill, status, message, onClose }) {
       ['Phone', bill.phone],
       ['Payment method', bill.paymentMethod],
       ['Quantity', Number(bill.quantity) > 1 ? bill.quantity : ''],
-      ['Amount', `NGN ${Number(bill.amount || 0).toLocaleString('en-NG')}`],
+      ['Bill amount', `NGN ${Number(bill.amount || 0).toLocaleString('en-NG')}`],
+      ...(vatAmount > 0 ? [['VAT', `NGN ${vatAmount.toLocaleString('en-NG')}`]] : []),
+      ['Total paid', `NGN ${totalAmount.toLocaleString('en-NG')}`],
       ['Electricity token', bill.token],
       ['Date', formatBillDate(bill.createdAt)],
       ['Status', String(bill.status || resultStatus).toUpperCase()],
@@ -87,7 +91,7 @@ export default function BillReceiptDialog({ bill, status, message, onClose }) {
     document.setFont('helvetica', 'bold')
     document.setFontSize(17)
     document.setTextColor(52, 211, 153)
-    document.text(`NGN ${Number(bill.amount || 0).toLocaleString('en-NG')}`, left + 5, y + 18)
+    document.text(`NGN ${totalAmount.toLocaleString('en-NG')}`, left + 5, y + 18)
     y += 34
 
     rows.forEach(([label, value]) => {
@@ -137,8 +141,10 @@ export default function BillReceiptDialog({ bill, status, message, onClose }) {
           </header>
           <div className="bill-receipt-body">
             <p className="bill-receipt-eyebrow">{bill.category} · {bill.serviceName}</p>
-            <div className="bill-receipt-total"><span>{succeeded ? 'Total paid' : 'Payment amount'}</span><strong>{formatNaira(bill.amount)}</strong></div>
+            <div className="bill-receipt-total"><span>{succeeded ? 'Total paid' : 'Payment amount'}</span><strong>{formatNaira(totalAmount)}</strong></div>
             <div className="bill-receipt-details">
+              <div><span>Bill amount</span><strong>{formatNaira(bill.amount)}</strong></div>
+              {vatAmount > 0 && <div><span>VAT</span><strong>{formatNaira(vatAmount)}</strong></div>}
               <div><span>Reference</span><strong>{bill.reference || '—'}</strong></div>
               {bill.providerReference && <div><span>Provider reference</span><strong>{bill.providerReference}</strong></div>}
               <div><span>Account / recipient</span><strong>{bill.billersCode || '—'}</strong></div>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator,
   Image,
+KeyboardAvoidingView,
 Modal,
 PanResponder,
 Pressable,
@@ -10,6 +11,8 @@ Pressable,
   TextInput,
   TouchableOpacity,
   ScrollView,
+  type HostInstance,
+  type ScrollViewInstance,
   type TextInputInstance,
   useWindowDimensions,
   Platform, } from 'react-native';
@@ -43,6 +46,8 @@ export default function TradeCardsScreen() {
   const [cardAmount, setCardAmount] = useState<number>(0);
   const [activeCardIndex, setActiveCardIndex] = useState<number>(0);
   const [selectedRegion, setSelectedRegion] = useState('');
+  const [regionPickerVisible, setRegionPickerVisible] = useState(false);
+  const [regionSearch, setRegionSearch] = useState('');
   const [cardType, setCardType] = useState<'Physical card' | 'E-code / Digital'>('Physical card');
   const [cardPickerVisible, setCardPickerVisible] = useState(false);
   const [cardSearch, setCardSearch] = useState('');
@@ -51,8 +56,8 @@ export default function TradeCardsScreen() {
   const [lastTradeSpeedParam, setLastTradeSpeedParam] = useState(params.tradeSpeed);
   const [pickedImages, setPickedImages] = useState<ImagePicker.ImagePickerAsset[]>([]);
   const [feedback, setFeedback] = useState<{ title: string; message: string; tone?: 'success' | 'error' | 'info' } | null>(null);
-  const sliderViewRef = useRef<View>(null);
-  const cardCarouselRef = useRef<ScrollView>(null);
+  const sliderViewRef = useRef<HostInstance>(null);
+  const cardCarouselRef = useRef<ScrollViewInstance>(null);
   const amountInputRef = useRef<TextInputInstance>(null);
   const [sliderWidth, setSliderWidth] = useState(0);
   const [sliderLeft, setSliderLeft] = useState(0);
@@ -65,12 +70,22 @@ export default function TradeCardsScreen() {
       : catalog;
   }, [cardSearch, catalog]);
   const selectedRate = selectedCard?.types.find((rate) => rate.country === selectedRegion) ?? selectedCard?.types[0];
+  const filteredRegions = useMemo(() => {
+    const query = regionSearch.trim().toLowerCase();
+    return (selectedCard?.types ?? []).filter((rate) => (
+      !query || `${rate.country} ${rate.currency}`.toLowerCase().includes(query)
+    ));
+  }, [regionSearch, selectedCard]);
   const routeSelectionKey = `${params.cardId ?? ''}:${params.cardName ?? ''}`;
   const [appliedRouteSelectionKey, setAppliedRouteSelectionKey] = useState('');
   const requestedCardIndex = catalog.findIndex((card) => card.id === params.cardId || card.name === params.cardName);
   const closeCardPicker = () => {
     setCardPickerVisible(false);
     setCardSearch('');
+  };
+  const closeRegionPicker = () => {
+    setRegionPickerVisible(false);
+    setRegionSearch('');
   };
 
   if (requestedCardIndex >= 0 && routeSelectionKey !== appliedRouteSelectionKey) {
@@ -299,9 +314,7 @@ export default function TradeCardsScreen() {
                   {selectedCard?.name ?? 'Choose a gift card'}
                 </Text>
                 <Text style={[styles.cardPickerRate, { fontSize: scale(12) }]}>
-                  {selectedRate
-                    ? `Rate: 1 ${selectedRate.currency} = ₦${selectedRate.rate.toLocaleString()}`
-                    : 'Rate unavailable'}
+                  {selectedRate ? `${selectedRate.country} · ${selectedRate.currency}` : 'Choose a region below'}
                 </Text>
               </View>
               <Feather name="chevron-down" size={scale(20)} color="#52615A" />
@@ -354,7 +367,7 @@ export default function TradeCardsScreen() {
                     {renderCardLogo(card)}
                     <View>
                       <Text style={[styles.cardTitle, { fontSize: scale(12) }]}>
-                        {card.name} · {card.types[0] ? `1 ${card.types[0].currency} = ₦${card.types[0].rate.toLocaleString()}` : 'Rate unavailable'}
+                        {card.name}
                       </Text>
                       {card.popular && (
                         <View style={styles.hotBadge}>
@@ -378,25 +391,18 @@ export default function TradeCardsScreen() {
             <Text style={[styles.selectionTitle, { fontSize: scale(14) }]}>Card region</Text>
           </View>
           {selectedCard?.types.length ? (
-            <View style={styles.selectionOptions}>
-              {selectedCard.types.map((rate) => {
-                const isSelected = selectedRate?.country === rate.country;
-                return (
-                  <TouchableOpacity
-                    key={`${rate.country}-${rate.currency}`}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                    onPress={() => setSelectedRegion(rate.country)}
-                    style={[styles.selectionOption, isSelected && styles.selectionOptionSelected, { minHeight: scale(40), paddingHorizontal: scale(12) }]}
-                  >
-                    <Text style={[styles.selectionOptionText, { fontSize: scale(12) }, isSelected && styles.selectionOptionTextSelected]}>
-                      {rate.country} · {rate.currency}
-                    </Text>
-                    {isSelected && <Feather name="check" size={scale(14)} color="#087A4C" />}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`Choose card region. Current region: ${selectedRate?.country ?? 'none'}`}
+              accessibilityState={{ expanded: regionPickerVisible }}
+              onPress={() => setRegionPickerVisible(true)}
+              style={[styles.regionDropdown, { minHeight: scale(46), borderRadius: scale(10), paddingHorizontal: scale(12) }]}
+            >
+              <Text style={[styles.regionDropdownText, { fontSize: scale(12) }]}>
+                {selectedRate ? `${selectedRate.country} · ${selectedRate.currency}` : 'Choose a region'}
+              </Text>
+              <Feather name="chevron-down" size={scale(17)} color="#52615A" />
+            </TouchableOpacity>
           ) : <Text style={[styles.selectionHint, { fontSize: scale(11) }]}>Choose a gift card with available regions.</Text>}
 
           <View style={styles.selectionDivider} />
@@ -435,21 +441,14 @@ export default function TradeCardsScreen() {
           </View>
 
           {/* Amount Display / Input Box */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Edit card value, currently ${cardAmount} ${selectedRate?.currency ?? 'selected currency'}`}
-            onPress={() => amountInputRef.current?.focus()}
-            style={[styles.amountInputBox, { minHeight: scale(64), borderRadius: scale(12), marginVertical: verticalScale(14) }]}
-          >
+          <View style={[styles.amountInputBox, { minHeight: scale(78), borderRadius: scale(12), marginVertical: verticalScale(14) }]}>
             <View style={styles.amountInputCopy}>
               <Text style={[styles.inputLabel, { fontSize: scale(12) }]}>Card value ({selectedRate?.currency ?? '—'})</Text>
-              <Text style={[styles.amountInputHint, { fontSize: scale(10) }]}>Tap here to enter an amount</Text>
             </View>
             <View style={styles.currencyRow}>
               <Text style={[styles.dollarSymbol, { fontSize: scale(12) }]}>{selectedRate?.currency ?? '—'}</Text>
               <TextInput
                 ref={amountInputRef}
-                accessibilityLabel={`Card value in ${selectedRate?.currency ?? 'selected currency'}`}
                 value={String(cardAmount)}
                 onChangeText={(val) => {
                   const parsed = parseInt(val.replace(/[^0-9]/g, ''), 10);
@@ -457,10 +456,11 @@ export default function TradeCardsScreen() {
                 }}
                 keyboardType="number-pad"
                 selectTextOnFocus
+                accessibilityLabel={`Card value in ${selectedRate?.currency ?? 'selected currency'}`}
                 style={[styles.numericInput, { fontSize: scale(18) }]}
               />
             </View>
-          </Pressable>
+          </View>
 
           {/* Range Labels */}
           <View style={styles.rangeLabelsRow}>
@@ -573,19 +573,115 @@ export default function TradeCardsScreen() {
         </TouchableOpacity>
       </KeyboardAwareScrollView>
       <Modal
+        visible={regionPickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={closeRegionPicker}
+      >
+        <KeyboardAvoidingView
+          style={styles.regionPickerKeyboard}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
+        >
+        <Pressable style={styles.regionPickerBackdrop} onPress={closeRegionPicker}>
+          <Pressable
+            style={[styles.regionPickerModal, { maxHeight: height * 0.72 }]}
+            onPress={(event) => event.stopPropagation()}
+          >
+            <ScrollView
+              style={styles.regionPickerContent}
+              contentContainerStyle={styles.regionPickerContentContainer}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+              showsVerticalScrollIndicator={false}
+            >
+            <View style={styles.cardPickerModalHeader}>
+              <View>
+                <Text style={[styles.cardPickerModalTitle, { fontSize: scale(17) }]}>Choose card region</Text>
+                <Text style={[styles.cardPickerHint, { fontSize: scale(11) }]}>Search by country or currency.</Text>
+              </View>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Close region selection"
+                onPress={closeRegionPicker}
+                style={styles.cardPickerClose}
+              >
+                <Feather name="x" size={scale(20)} color="#52615A" />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.cardPickerSearch}>
+              <Feather name="search" size={18} color="#82918B" />
+              <TextInput
+                accessibilityLabel="Search card regions"
+                value={regionSearch}
+                onChangeText={setRegionSearch}
+                placeholder="Search countries or currencies"
+                placeholderTextColor="#82918B"
+                style={styles.cardPickerSearchInput}
+                returnKeyType="search"
+                autoFocus
+              />
+              {regionSearch.length > 0 && (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear region search"
+                  onPress={() => setRegionSearch('')}
+                  hitSlop={8}
+                >
+                  <Feather name="x-circle" size={17} color="#82918B" />
+                </TouchableOpacity>
+              )}
+            </View>
+              {filteredRegions.length ? filteredRegions.map((rate) => {
+                const isSelected = selectedRate?.country === rate.country;
+                return (
+                  <TouchableOpacity
+                    key={`${rate.country}-${rate.currency}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => {
+                      setSelectedRegion(rate.country);
+                      closeRegionPicker();
+                    }}
+                    style={[styles.regionOption, isSelected && styles.regionOptionSelected]}
+                  >
+                    <Text style={[styles.selectionOptionText, isSelected && styles.selectionOptionTextSelected]}>
+                      {rate.country} · {rate.currency}
+                    </Text>
+                    {isSelected && <Feather name="check" size={16} color="#087A4C" />}
+                  </TouchableOpacity>
+                );
+              }) : <Text style={styles.regionEmpty}>No matching regions.</Text>}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+        </KeyboardAvoidingView>
+      </Modal>
+      <Modal
         visible={cardPickerVisible}
         transparent
         animationType="slide"
         onRequestClose={closeCardPicker}
       >
-        <View style={styles.cardPickerModalRoot}>
+        <KeyboardAvoidingView
+          style={styles.cardPickerModalRoot}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
+        >
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Close gift card selection"
             style={styles.cardPickerBackdrop}
             onPress={closeCardPicker}
           />
-          <View style={[styles.cardPickerModal, { maxHeight: height * 0.78 }]}>
+          <View style={[styles.cardPickerModal, { maxHeight: height * 0.72 }]}>
+            <ScrollView
+              style={styles.cardPickerContent}
+              contentContainerStyle={styles.cardPickerContentContainer}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            >
             <View style={styles.cardPickerModalHeader}>
               <View>
                 <Text style={[styles.cardPickerModalTitle, { fontSize: scale(18) }]}>Choose a gift card</Text>
@@ -622,7 +718,6 @@ export default function TradeCardsScreen() {
                 </TouchableOpacity>
               )}
             </View>
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {filteredCatalog.length ? filteredCatalog.map((card) => {
                 const index = catalog.findIndex((item) => item.id === card.id);
                 const rate = card.types[0];
@@ -649,7 +744,7 @@ export default function TradeCardsScreen() {
                     <View style={styles.cardPickerCopy}>
                       <Text style={[styles.cardPickerName, { fontSize: scale(14) }]}>{card.name}</Text>
                       <Text style={[styles.cardPickerRate, { fontSize: scale(12) }]}>
-                        {rate ? `1 ${rate.currency} = ₦${rate.rate.toLocaleString()}` : 'Rate unavailable'}
+                        {rate ? `${rate.country} · ${rate.currency}` : 'No active rate'}
                       </Text>
                     </View>
                     {isSelected && <Ionicons name="checkmark-circle" size={scale(20)} color="#00B856" />}
@@ -658,7 +753,7 @@ export default function TradeCardsScreen() {
               }) : <Text style={styles.cardPickerNoResults}>No gift cards match your search.</Text>}
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
       <FeedbackModal
         visible={feedback !== null}
@@ -798,12 +893,19 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
   cardPickerModal: {
+    flex: 1,
     backgroundColor: '#F4F6F5',
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 30,
+  },
+  cardPickerContent: {
+    flex: 1,
+  },
+  cardPickerContentContainer: {
+    flexGrow: 1,
   },
   cardPickerModalHeader: {
     flexDirection: 'row',
@@ -894,6 +996,62 @@ const styles = StyleSheet.create({
   selectionTitle: {
     color: '#12201B',
     fontWeight: '800',
+  },
+  regionDropdown: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#D9E2DC',
+    backgroundColor: '#FFFFFF',
+  },
+  regionDropdownText: {
+    color: '#213328',
+    fontWeight: '700',
+  },
+  regionPickerBackdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 18,
+    backgroundColor: 'rgba(2, 6, 23, 0.52)',
+  },
+  regionPickerModal: {
+    flex: 1,
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 20,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+  },
+  regionPickerKeyboard: {
+    flex: 1,
+  },
+  regionPickerContent: {
+    flex: 1,
+  },
+  regionPickerContentContainer: {
+    flexGrow: 1,
+  },
+  regionOption: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#E0E8E2',
+    borderRadius: 9,
+    marginBottom: 7,
+  },
+  regionOptionSelected: {
+    borderColor: '#07804E',
+    backgroundColor: '#F1FAF4',
+  },
+  regionEmpty: {
+    paddingVertical: 16,
+    color: '#82918B',
+    fontSize: 12,
+    textAlign: 'center',
   },
   selectionOptions: {
     flexDirection: 'row',
@@ -1021,10 +1179,11 @@ const styles = StyleSheet.create({
   /* Amount Box */
   amountInputBox: {
     backgroundColor: '#F3F4F6',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    justifyContent: 'center',
     paddingHorizontal: 14,
+    paddingVertical: 8,
     borderWidth: 1,
     borderColor: '#D9E2DC',
   },
@@ -1042,9 +1201,10 @@ const styles = StyleSheet.create({
   currencyRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    width: '100%',
     minHeight: 50,
     minWidth: 104,
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-start',
   },
   dollarSymbol: {
     fontWeight: '800',

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Camera } from 'lucide-react'
+import { ArrowRight, Camera, Megaphone } from 'lucide-react'
 import { userApi } from '../services/api'
 import { getStorefrontPreferences } from '../services/storePreferences'
 import { formatNaira } from '../utils/currency'
@@ -37,7 +37,10 @@ export default function HomeProductsSection({ onNavigate }) {
     <section className="home-products-section" aria-labelledby="home-products-title">
       <div className="home-products-heading">
         <div><span>THE CARDZIP STORE</span><h2 id="home-products-title">Find your next essential</h2></div>
-        <button type="button" onClick={() => onNavigate?.('/shop')}>Explore store <ArrowRight size={15} /></button>
+        <div className="home-products-heading-actions">
+          <button type="button" onClick={() => onNavigate?.('/shop')}>Explore store <ArrowRight size={15} /></button>
+          <button type="button" onClick={() => onNavigate?.('/advertise')}>Advertise on Cardzip <Megaphone size={15} /></button>
+        </div>
       </div>
       {products.length > 0 && <div className="home-products-grid">
         {products.map((product) => <button type="button" className="home-product-card" key={product._id} onClick={() => onNavigate?.(`/product/${encodeURIComponent(product.slug)}`)}>

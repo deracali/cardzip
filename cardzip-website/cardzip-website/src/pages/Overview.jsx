@@ -20,7 +20,7 @@ export default function Overview({ onNavigate, featureSettings }) {
           onNavigate={onNavigate}
           featureSettings={featureSettings}
         />
-        <AdvertisementBanner placementKey="home-promo" fallbackOnly onNavigate={onNavigate} />
+        <AdvertisementBanner placementKey="web-home-hero" onNavigate={onNavigate} />
         <HomeProductsSection onNavigate={onNavigate} />
         <EcosystemServices onNavigate={onNavigate} featureSettings={featureSettings} />
         {featureSettings?.esimEnabled !== false && <GlobalConnectivity onExploreClick={() => onNavigate?.('/virtual-numbers')} />}

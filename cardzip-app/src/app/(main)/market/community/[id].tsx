@@ -50,6 +50,7 @@ export default function CommunityListingDetailsScreen() {
   const [relatedListings, setRelatedListings] = useState<CommunityListing[]>([]);
   const [pricing, setPricing] = useState<CommunityPromotionDuration[]>([]);
   const [selectedImage, setSelectedImage] = useState('');
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadedListingId, setLoadedListingId] = useState('');
   const [promotionOpen, setPromotionOpen] = useState(false);
@@ -238,7 +239,10 @@ export default function CommunityListingDetailsScreen() {
             <Text style={styles.condition}>{listing.condition === 'used' ? 'Used' : 'Brand new'} · Listed by {listing.sellerName}</Text>
           </View>
           <Text style={styles.price}>{Number(listing.price) === 0 ? 'Free' : formatNaira(Number(listing.price))}</Text>
-          <Text style={styles.description}>{listing.description}</Text>
+          <Text style={styles.description} numberOfLines={descriptionExpanded ? undefined : 5}>{listing.description}</Text>
+          {listing.description.length > 300 ? <TouchableOpacity onPress={() => setDescriptionExpanded((expanded) => !expanded)} accessibilityRole="button" accessibilityState={{ expanded: descriptionExpanded }} style={styles.descriptionToggle}>
+            <Text style={styles.descriptionToggleText}>{descriptionExpanded ? 'Show less' : 'Read full description'}</Text>
+          </TouchableOpacity> : null}
           <View style={styles.safetyNotice}><Feather name="shield" size={17} color="#B96A12" /><Text style={styles.safetyText}>Meet in a safe public place, inspect the item, and never pay in advance.</Text></View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
           {listing.isSold ? <Text style={styles.soldMessage}>This item has been sold.</Text> : !isOwner ? <>
@@ -322,6 +326,8 @@ const styles = StyleSheet.create({
   sellerAvatarPlaceholder: { alignItems: 'center', justifyContent: 'center' },
   price: { marginTop: 14, color: '#047857', fontSize: 21, fontWeight: '800' },
   description: { marginTop: 14, color: '#475569', fontSize: 13, lineHeight: 20 },
+  descriptionToggle: { alignSelf: 'flex-start', marginTop: 7, marginBottom: 8, paddingVertical: 3 },
+  descriptionToggleText: { color: '#087A4C', fontSize: 11, fontWeight: '800' },
   safetyNotice: { marginTop: 16, padding: 11, flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderWidth: 1, borderColor: '#E9C78C', borderRadius: 8, backgroundColor: '#FFF8EA' },
   safetyText: { flex: 1, color: '#654C2D', fontSize: 10, lineHeight: 15 },
   notice: { marginTop: 12, color: '#087A4C', fontSize: 11, fontWeight: '700' },
