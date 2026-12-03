@@ -236,6 +236,11 @@ export default function GiftCardTradePage({ onNavigate }) {
             <ArrowUpRight size={14} />
           </button>
         </div>
+        <div className="gift-card-payout-estimate mobile-gift-card-payout-estimate" aria-live="polite">
+          <span>Estimated payout</span>
+          <strong>₦{estimatedPayout.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+          <small>{selectedType ? `Rate: ₦${Number(selectedType.rate).toLocaleString('en-NG')} per ${selectedType.currency}. Final payout may be adjusted after card review.` : 'Select a card region with an active rate to calculate your payout.'}</small>
+        </div>
 
         {/* Main Content Grid */}
         <div className="trade-grid">
@@ -310,7 +315,12 @@ export default function GiftCardTradePage({ onNavigate }) {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                 />
-                <span className="field-hint">{selectedType ? `Estimated payout: ₦${estimatedPayout.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · ₦${Number(selectedType.rate).toLocaleString('en-NG')} per ${selectedType.currency}` : 'Select a region with an active rate to calculate your payout.'} Final payout is confirmed after review.</span>
+                <span className="field-hint">
+                  {selectedType ? <>
+                    Estimated payout: <strong>₦{estimatedPayout.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                    <br />Rate: ₦{Number(selectedType.rate).toLocaleString('en-NG')} per {selectedType.currency}. Final payout is confirmed after review.
+                  </> : 'Select a region with an active rate to calculate your payout.'}
+                </span>
               </div>
 
               <label className="field-label">Upload card & receipt</label>

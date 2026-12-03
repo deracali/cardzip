@@ -13,6 +13,7 @@ export default function PaymentCallbackPage({ onNavigate }) {
   const [orderPayment, setOrderPayment] = useState(purpose === 'store_order')
   const [orderNumber, setOrderNumber] = useState('')
   const virtualNumberPayment = purpose === 'virtual_number'
+  const pushAdPayment = purpose === 'push_notification_ad'
   const [advertisementPayment, setAdvertisementPayment] = useState(purpose === 'banner_ad')
   const [communityPromotionPayment, setCommunityPromotionPayment] = useState(purpose === 'community_promotion')
   const [digitalProductPayment, setDigitalProductPayment] = useState(purpose === 'digital_product')
@@ -151,6 +152,7 @@ export default function PaymentCallbackPage({ onNavigate }) {
       .then((result) => {
         const isStoreOrder = Boolean(result.data?.order)
         const isAdvertisement = Boolean(result.data?.campaign)
+        const isPushAdvertisement = Boolean(result.data?.pushAdCampaign)
         const promotion = result.data?.promotion
         const isCommunityPromotion = Boolean(promotion)
         const digitalProduct = result.data?.digitalProduct
@@ -186,6 +188,8 @@ export default function PaymentCallbackPage({ onNavigate }) {
           ? 'Payment confirmed. Your community product promotion is waiting for administrator approval.'
           : isAdvertisement
           ? 'Payment confirmed. Your campaign is reserved and waiting for Cardzip creative review.'
+          : isPushAdvertisement
+            ? 'Payment confirmed. Your one-time push notification request is waiting for Cardzip review.'
           : isStoreOrder
           ? `Payment confirmed. Order ${result.data.order.orderNumber} is now paid.`
           : isSellerDigitalAsset
@@ -257,8 +261,8 @@ export default function PaymentCallbackPage({ onNavigate }) {
           {sellerDigitalAsset.iosAppUrl && <a className="digital-access-link" href={sellerDigitalAsset.iosAppUrl} target="_blank" rel="noreferrer">Open iOS app</a>}
           <div className="seller-digital-gallery">{sellerDigitalAsset.screenshots?.map((image, index) => <img key={`${image}-${index}`} src={image} alt={`${sellerDigitalAsset.productName} screenshot ${index + 1}`} loading="lazy" />)}</div>
         </section>}
-        <button type="button" className="btn-emerald-submit" onClick={() => onNavigate?.(purpose === 'bill_payment' ? '/bills' : virtualNumberPayment ? '/virtual-numbers' : communityPromotionPayment ? (communityPromotionListingId ? `/community-market/${communityPromotionListingId}` : '/community-market') : advertisementPayment ? '/my-adverts' : digitalProductPayment || purpose === 'seller_digital_asset' ? '/digital-assets' : status === 'success' && orderPayment ? '/orders' : status === 'success' ? '/wallet' : '/add-money')}>
-          {purpose === 'bill_payment' ? 'Return to bills' : virtualNumberPayment ? 'View virtual numbers' : communityPromotionPayment ? 'Return to community market' : advertisementPayment ? 'View your campaigns' : digitalProductPayment || purpose === 'seller_digital_asset' ? 'Return to websites and apps' : status === 'success' && orderPayment ? 'View orders' : status === 'success' ? 'View wallet' : 'Return to wallet funding'}
+        <button type="button" className="btn-emerald-submit" onClick={() => onNavigate?.(purpose === 'bill_payment' ? '/bills' : virtualNumberPayment ? '/virtual-numbers' : communityPromotionPayment ? (communityPromotionListingId ? `/community-market/${communityPromotionListingId}` : '/community-market') : advertisementPayment || pushAdPayment ? '/my-adverts' : digitalProductPayment || purpose === 'seller_digital_asset' ? '/digital-assets' : status === 'success' && orderPayment ? '/orders' : status === 'success' ? '/wallet' : '/add-money')}>
+          {purpose === 'bill_payment' ? 'Return to bills' : virtualNumberPayment ? 'View virtual numbers' : communityPromotionPayment ? 'Return to community market' : advertisementPayment || pushAdPayment ? 'View your campaigns' : digitalProductPayment || purpose === 'seller_digital_asset' ? 'Return to websites and apps' : status === 'success' && orderPayment ? 'View orders' : status === 'success' ? 'View wallet' : 'Return to wallet funding'}
         </button>
       </section>
       {websitePreviewOpen && status === 'success' && digitalProductAccess && !['app', 'ios_app'].includes(digitalProductAccessType) && (

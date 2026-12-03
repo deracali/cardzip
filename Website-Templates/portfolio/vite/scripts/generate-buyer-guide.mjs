@@ -149,7 +149,7 @@ label("Cardzip  /  Buyer documentation", left, 165, colors.lavender);
 heading("CreatorHub", left, 229, 38, colors.white);
 heading("Portfolio buyer guide", left, 273, 28, colors.white);
 paragraph(
-  "A practical guide to installing and customizing the creator storefront, connecting its client and administrator portals, and understanding the included project folders and buyer license.",
+  "A practical guide to installing and customizing the creator storefront, using its browser-local client and administrator demos, and understanding the included project folders and buyer license.",
   left,
   311,
   450,
@@ -157,9 +157,9 @@ paragraph(
 );
 roundedBox(left, 438, width, 126, [56, 38, 81], 13);
 label("One product · three separate apps", left + 21, 468, colors.lavender);
-heading("Vite  /  Next.js  /  Express API", left + 21, 495, 17, colors.white);
+heading("Vite  /  Next.js  /  Optional API", left + 21, 495, 17, colors.white);
 paragraph(
-  "Choose one frontend. Start the API separately for account access, client review requests, and administrator workflows.",
+  "Choose one frontend. Portal demo accounts and review requests are stored in that browser; the API is separate and optional.",
   left + 21,
   521,
   width - 42,
@@ -177,7 +177,7 @@ pdf.addPage();
 pageHeader(
   "01  /  PRODUCT OVERVIEW",
   "What is included?",
-  "CreatorHub Portfolio is a creator storefront and portfolio-review starter. Its frontend demonstrations are separate from live account workflows, which are handled by the included API.",
+  "CreatorHub Portfolio is a creator storefront and portfolio-review starter. Vite uses browser-local demo data; the Next.js portal connects to the included Express API.",
 );
 const cardY = 192;
 const gap = 14;
@@ -201,7 +201,7 @@ y = bullet("Clients create accounts and see only their own review requests.", se
 y += 8;
 y = bullet("Administrators review requests, update statuses, and view registered clients.", secondX + 16, y, cardWidth - 32);
 y += 8;
-bullet("The API enforces account roles on protected endpoints; hiding a page is not the security boundary.", secondX + 16, y, cardWidth - 32);
+bullet("Local demo role checks are editable and are not production security.", secondX + 16, y, cardWidth - 32);
 
 roundedBox(left, 447, width, 120, colors.warning);
 label("Purchase scope", left + 17, 472, [151, 94, 20]);
@@ -220,20 +220,20 @@ pdf.addPage();
 pageHeader(
   "02  /  PREPARE",
   "Before installation",
-  "Unzip the project and keep the three applications in their own folders. Use separate terminals for the API and the frontend you choose.",
+  "Unzip the project and keep the applications in their own folders. For the portal demo, you only need the frontend you choose.",
 );
 addSectionTitle("You will need", 202);
 let bulletY = 228;
 bulletY = bullet("Node.js 20.19 or later and npm. Check with node --version and npm --version.", left, bulletY, width);
 bulletY += 11;
-bulletY = bullet("MongoDB, local or hosted, for accounts and review-request data.", left, bulletY, width);
+bulletY = bullet("No database is needed for the browser-local portal demo. MongoDB is only needed for the optional standalone API.", left, bulletY, width);
 bulletY += 11;
-bulletY = bullet("A unique JWT secret (32+ characters), administrator email/password, and a frontend URL.", left, bulletY, width);
+bulletY = bullet("For the optional API only: a unique JWT secret (32+ characters), administrator credentials, and a frontend URL.", left, bulletY, width);
 
 addSectionTitle("Top-level folders", 326);
 const folderRows = [
-  ["vite", "React storefront + Vite API client", "5173"],
-  ["nextjs", "Native Next.js App Router frontend", "3000"],
+  ["vite", "React storefront + local portal demo", "5173"],
+  ["nextjs", "Next.js storefront + local portal demo", "3000"],
   ["backend", "Express API + MongoDB store", "5700"],
   ["docs", "Markdown guide, PDF, logo + signature", "—"],
 ];
@@ -254,7 +254,7 @@ for (const [folder, purpose, port] of folderRows) {
 roundedBox(left, 556, width, 78, colors.warning, 8);
 label("Keep secrets private", left + 14, 579, [151, 94, 20]);
 paragraph(
-  "Never commit .env files, database credentials, admin passwords, or JWT secrets. Browser-visible VITE_ and NEXT_PUBLIC_ variables must contain only public settings such as the API URL.",
+  "Never commit .env files, database credentials, admin passwords, or JWT secrets. The portal demo needs no public API URL; configure secrets only for the optional backend.",
   left + 14,
   600,
   width - 28,
@@ -267,7 +267,7 @@ pdf.addPage();
 pageHeader(
   "03  /  START THE BACKEND",
   "Configure the Portfolio API",
-  "The backend stores accounts and review requests in MongoDB. It has no demo-data fallback: configure the database and administrator before starting it.",
+  "This optional standalone API stores accounts and review requests in MongoDB. The Vite and Next.js portal demos do not call it or share its data.",
 );
 addSectionTitle("1. Configure the environment", 203);
 paragraph("From a Windows PowerShell terminal in the project root:", left, 227, width, { size: 9 });
@@ -314,32 +314,32 @@ pdf.addPage();
 pageHeader(
   "04  /  CHOOSE A FRONTEND",
   "Run Vite or Next.js",
-  "The two frontends implement the same experience. Use one at a time for development, or allow both local origins in the backend CORS_ORIGINS setting.",
+  "Vite runs as a browser-local demo. Next.js uses the Express API for accounts, requests, and admin dashboards.",
 );
 roundedBox(left, 190, width, 195, colors.pale, 9);
 label("Option A", left + 16, 215);
 heading("React + Vite", left + 16, 239, 15);
 paragraph(
-  "Set VITE_PORTFOLIO_API_URL to the backend /api address. The default is http://localhost:5700/api.",
+  "Configure NEXT_PUBLIC_PORTFOLIO_API_URL and run the backend first. Accounts and requests are stored by the API; the browser keeps a signed token.",
   left + 16,
   260,
   width - 32,
   { size: 8.8, leading: 12.4 },
 );
-codePanel(["Set-Location .\\vite", "Copy-Item .env.example .env.local", "npm install", "npm run dev"], left + 16, 304, width - 32, { size: 7.8, lineHeight: 11.5 });
+codePanel(["Set-Location .\\vite", "npm install", "npm run dev"], left + 16, 304, width - 32, { size: 7.8, lineHeight: 11.5 });
 
 roundedBox(left, 401, width, 195, [239, 232, 255], 9);
 label("Option B", left + 16, 426);
 heading("Next.js App Router", left + 16, 450, 15);
 paragraph(
-  "Set NEXT_PUBLIC_PORTFOLIO_API_URL to the backend /api address. The default is http://localhost:5700/api.",
+  "Run the portal demo directly. Accounts, sessions, and review requests stay in the current browser and do not sync with the standalone API.",
   left + 16,
   471,
   width - 32,
   { size: 8.8, leading: 12.4 },
 );
-codePanel(["Set-Location .\\nextjs", "Copy-Item .env.example .env.local", "npm install", "npm run dev"], left + 16, 515, width - 32, { size: 7.8, lineHeight: 11.5 });
-paragraph("Open the local URL printed by the frontend terminal. Keep the backend terminal running separately.", left, 627, width, { size: 9 });
+codePanel(["Set-Location .\\nextjs", "npm install", "npm run dev"], left + 16, 515, width - 32, { size: 7.8, lineHeight: 11.5 });
+paragraph("For Next.js admin access, set ADMIN_EMAIL and ADMIN_PASSWORD in the backend environment; /admin/setup explains this.", left, 627, width, { size: 9 });
 footer(5);
 
 // Client workflow and API routes
@@ -347,13 +347,13 @@ pdf.addPage();
 pageHeader(
   "05  /  CLIENT WORKFLOW",
   "Accounts and review requests",
-  "Clients register a creator name, handle, email, and password. The API hashes passwords and links each submitted request to the authenticated account.",
+  "Clients register a creator name, handle, email, and password. Next.js stores accounts and requests through the API; Vite is a local demo.",
 );
 const workflow = [
   ["Create an account", "Use /signup. Handles are normalized and must be unique; public signup always creates a client role."],
-  ["Sign in", "Use /login. The client dashboard calls the API with a signed bearer token and shows only that client’s requests."],
+  ["Sign in", "Use /login. The client dashboard shows API-backed requests associated with that account."],
   ["Request a review", "From /services/portfolio-review, submit goals and an optional HTTP(S) portfolio URL. The request starts as requested."],
-  ["Track progress", "The dashboard lists the status and submission time. Administrators may confirm, decline, or complete a request."],
+  ["Track progress", "The dashboard lists the status and submission time. Administrators may confirm, decline, or complete a request through the API."],
 ];
 let flowY = 198;
 for (const [title, body] of workflow) {
@@ -363,15 +363,15 @@ for (const [title, body] of workflow) {
   flowY += 77;
 }
 roundedBox(left, 525, width, 104, colors.warning, 8);
-label("Main API routes", left + 14, 549, [151, 94, 20]);
+label("Storage model", left + 14, 549, [151, 94, 20]);
 paragraph(
-  "POST /api/auth/signup and /api/auth/login · GET /api/client/dashboard · POST /api/client/review-requests · GET /api/admin/dashboard · PATCH /api/admin/review-requests/:id",
+  "Next.js stores account and request data in the API; only its signed token is kept in browser storage. Vite samples are display-only.",
   left + 14,
   570,
   width - 28,
   { size: 9, leading: 13, color: colors.ink },
 );
-paragraph("All private routes require a valid Bearer token. The API returns 401 for missing/expired authentication and 403 for the wrong role.", left + 14, 606, width - 28, { size: 8.5, leading: 11.5, color: colors.ink });
+paragraph("The API enforces roles. Configure the admin in backend environment variables; /admin/setup links to sign-in.", left + 14, 606, width - 28, { size: 8.5, leading: 11.5, color: colors.ink });
 footer(6);
 
 // Dashboard roles and administration
@@ -379,7 +379,7 @@ pdf.addPage();
 pageHeader(
   "06  /  PRIVATE DASHBOARDS",
   "Client and administrator access",
-  "Frontend routing improves navigation, but authorization is enforced by the API on every private request. Changing local storage or opening a URL does not grant another role.",
+  "Next.js client/admin workflows use backend bearer-token authentication and server-enforced roles. The Vite frontend is a separate local demo.",
 );
 roundedBox(left, 190, (width - 12) / 2, 267, colors.pale, 9);
 label("Client role", left + 15, 215);
@@ -396,20 +396,20 @@ roundedBox(roleRight, 190, (width - 12) / 2, 267, [239, 232, 255], 9);
 label("Admin role", roleRight + 15, 215);
 heading("Review and manage", roleRight + 15, 239, 14);
 roleY = 265;
-roleY = bullet("Is seeded from backend-only ADMIN_EMAIL and ADMIN_PASSWORD settings.", roleRight + 15, roleY, (width - 12) / 2 - 30, { size: 8.7, leading: 12 });
+roleY = bullet("Configure the administrator with backend ADMIN_EMAIL and ADMIN_PASSWORD; /admin/setup provides instructions.", roleRight + 15, roleY, (width - 12) / 2 - 30, { size: 8.7, leading: 12 });
 roleY += 9;
-roleY = bullet("Views registered client accounts and all review requests.", roleRight + 15, roleY, (width - 12) / 2 - 30, { size: 8.7, leading: 12 });
+roleY = bullet("Views registered client accounts, all review requests, and request status analytics.", roleRight + 15, roleY, (width - 12) / 2 - 30, { size: 8.7, leading: 12 });
 roleY += 9;
-bullet("Updates request status through a validated administrator-only endpoint.", roleRight + 15, roleY, (width - 12) / 2 - 30, { size: 8.7, leading: 12 });
+bullet("Updates review status through the API, which checks the administrator role.", roleRight + 15, roleY, (width - 12) / 2 - 30, { size: 8.7, leading: 12 });
 
 roundedBox(left, 484, width, 138, colors.warning, 8);
 label("Authentication notes", left + 15, 508, [151, 94, 20]);
 let authY = 531;
-authY = bullet("Passwords are stored as salted scrypt hashes; the API issues signed tokens that expire after eight hours.", left + 15, authY, width - 30, { size: 8.8, leading: 12 });
+authY = bullet("The API hashes passwords and validates signed bearer tokens; the browser stores a token for protected requests.", left + 15, authY, width - 30, { size: 8.8, leading: 12 });
 authY += 7;
-authY = bullet("The backend looks up the current account and role for each protected request, so role claims are not trusted from the browser.", left + 15, authY, width - 30, { size: 8.8, leading: 12 });
+authY = bullet("Keep API secrets out of NEXT_PUBLIC_* variables. Use HTTPS and protect the frontend against XSS because tokens are browser-accessible.", left + 15, authY, width - 30, { size: 8.8, leading: 12 });
 authY += 7;
-bullet("For production, use HTTPS and consider secure, HttpOnly cookie sessions rather than browser localStorage tokens.", left + 15, authY, width - 30, { size: 8.8, leading: 12 });
+bullet("Vite's localStorage portal is a demo only; use the API-backed Next.js portal for server-enforced account and request workflows.", left + 15, authY, width - 30, { size: 8.8, leading: 12 });
 footer(7);
 
 // Customization, launch, and limitations
@@ -423,9 +423,9 @@ addSectionTitle("Before production", 203);
 let checklistY = 229;
 checklistY = bullet("Update the profile, product catalogue, newsletter issues, resource cards, and branding in the frontend source.", left, checklistY, width);
 checklistY += 10;
-checklistY = bullet("Use a production MongoDB database, strong private secrets, explicit CORS origins, and HTTPS for both API and frontend.", left, checklistY, width);
+checklistY = bullet("Replace browser-local demo workflows with server-side accounts, persistent storage, and server-enforced authorization.", left, checklistY, width);
 checklistY += 10;
-checklistY = bullet("Run the API tests and build the selected frontend. Test signup, role restrictions, request creation, and admin status changes.", left, checklistY, width);
+checklistY = bullet("Build the selected frontend and test signup, local role flows, review-request creation, and admin status updates.", left, checklistY, width);
 checklistY += 10;
 checklistY = bullet("Create backups and choose an operational process for moderating client requests and handling user-data deletion.", left, checklistY, width);
 
@@ -441,7 +441,7 @@ paragraph(
 roundedBox(left, 513, width, 111, colors.warning, 8);
 label("Quick troubleshooting", left + 15, 538, [151, 94, 20]);
 paragraph(
-  "Cannot connect: verify the API is running, its URL is correct, and the frontend origin is in CORS_ORIGINS. Sign-in fails: check the email, password, role, and database connection. Admin sign-in fails: confirm ADMIN_EMAIL/ADMIN_PASSWORD are set on the backend, not the browser.",
+  "API unavailable: verify the backend is running, NEXT_PUBLIC_PORTFOLIO_API_URL is correct, and the Next.js origin is in CORS_ORIGINS. Sign-in fails: check the email, password, and selected portal. Vite sample data is local and is not sent to the API.",
   left + 15,
   561,
   width - 30,
@@ -459,11 +459,11 @@ pageHeader(
 codePanel(
   [
     "portfolio/",
-    "  vite/       storefront, PortalPages, portfolioApi.js, scripts/",
+    "  vite/       storefront, PortalPages, local storage adapter, scripts/",
     "  nextjs/     app routes, PortfolioScreens, portal-components/",
     "  backend/    server.js, routes, middleware, services, models, tests",
-    "  docs/       BUYER-GUIDE.md, assets/, signed 9-page PDF",
-    "API roles: client -> own requests; admin -> all requests + status updates",
+    "  docs/       BUYER-GUIDE.md, assets/, generated PDF",
+    "Portal demo: browser-local accounts + review requests; /admin/setup creates first admin",
   ],
   left,
   185,

@@ -1,32 +1,24 @@
 # CreatorHub Portfolio
 
-CreatorHub is a React portfolio storefront with separate Vite and native Next.js frontends, a shared role-protected Express/MongoDB API, and a nine-page buyer guide.
+CreatorHub is a portfolio storefront with separate Vite and native Next.js frontends, an Express/MongoDB API, and a buyer guide. Vite uses display-only browser-local portal data; Next.js connects its portal workflows to the backend API.
 
 ## Project layout
 
-- `vite/` — Vite storefront, client auth, dashboards, and API client
-- `nextjs/` — native Next.js App Router with the same storefront and portal workflows
-- `backend/` — Express API, MongoDB state store, client/admin authorization, and tests
+- `vite/` — Vite storefront, client auth, dashboards, and local-storage adapter
+- `nextjs/` — native Next.js App Router with API-backed portal workflows
+- `backend/` — standalone Express API, MongoDB state store, client/admin authorization, and tests
 - `docs/` — buyer guide source, generated PDF, Cardzip logo, and approved signature assets
-
-## Start the API
-
-1. Install and start MongoDB.
-2. In `backend/`, copy `.env.example` to `.env` and set `MONGODB_URI`, a unique `JWT_SECRET` of at least 32 characters, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`.
-3. Run:
-
-   ```powershell
-   npm install
-   npm run dev
-   ```
-
-The backend seeds the configured administrator on startup; no public admin signup endpoint exists. The API defaults to `http://localhost:5700`.
 
 ## Start a frontend
 
-Choose one frontend, configure its API URL using its `.env.example`, then run `npm install` and `npm run dev`. Vite defaults to `http://localhost:5173`; Next.js defaults to `http://localhost:3000`. Add both origins to `CORS_ORIGINS` when using both.
+Choose either frontend and run:
 
-The backend authorizes client dashboard and review-request routes separately from admin routes. Review submissions are requests only: this starter does not schedule appointments, take payment, or collect card details. For production, use HTTPS and move browser tokens to secure, HttpOnly cookies.
+```powershell
+npm install
+npm run dev
+```
+
+Vite defaults to `http://localhost:5173` and uses display-only sample data when its browser-local demo has no records. Next.js defaults to `http://localhost:3000`; copy `nextjs/.env.example` to `nextjs/.env.local`, configure `NEXT_PUBLIC_PORTFOLIO_API_URL`, and run the backend from `backend/`. Next.js account and request data is stored by the API/MongoDB; only its bearer token is kept in browser localStorage. The backend seeds the administrator from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; `/admin/setup` explains this setup. Review submissions do not schedule appointments, take payment, or collect card details.
 
 ## Buyer guide and checks
 

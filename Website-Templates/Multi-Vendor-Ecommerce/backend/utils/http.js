@@ -32,6 +32,8 @@ export function safeUser(user) {
     email: user.email,
     role: user.role,
     vendorStatus: user.vendorStatus || null,
+    accountStatus: user.accountStatus || "active",
+    ...(user.application ? { application: user.application } : {}),
     createdAt: user.createdAt,
   };
 }

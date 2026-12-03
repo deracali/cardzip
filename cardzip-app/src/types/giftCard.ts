@@ -36,6 +36,7 @@ export interface CreateGiftCardTradePayload {
 	token: string;
 	catalogCardId?: string;
 	region?: string;
+	cardType?: string;
 	ngnAmount?: number;
 	exchangeRate?: number;
 	tradeSpeed?: 'fast' | 'slow';

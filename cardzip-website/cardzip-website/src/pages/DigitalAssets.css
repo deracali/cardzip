@@ -95,7 +95,7 @@
 .digital-asset-card:focus-visible { outline: 2px solid #087a4c; outline-offset: 3px; }
 .digital-asset-card-image { position: relative; display: grid; aspect-ratio: 16 / 10; min-height: 0; overflow: hidden; place-items: center; background: linear-gradient(135deg,#102032,#1d5160); color: #7ce6b0; }
 .digital-asset-card-image img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-.digital-asset-promoted { position: absolute; top: 12px; left: 12px; padding: 6px 9px; border-radius: 999px; background: #087a4c; color: #fff; font-size: 9px; font-weight: 900; letter-spacing: .5px; }
+.digital-asset-promoted { position: absolute; top: 12px; left: 12px; padding: 6px 9px; border: 1px solid #f3d37a; border-radius: 999px; background: linear-gradient(135deg, #fff4c2, #e5b83f); color: #4a3500; font-size: 9px; font-weight: 900; letter-spacing: .5px; box-shadow: 0 2px 8px rgba(74, 53, 0, .18); }
 .digital-asset-card-content { padding: 18px; }
 .digital-asset-type { display: inline-flex; align-items: center; gap: 6px; color: #087a4c; font-size: 9px; font-weight: 900; letter-spacing: .7px; text-transform: uppercase; }
 .digital-asset-card h2 { margin: 9px 0 7px; color: #14253a; font-size: 18px; }
@@ -119,6 +119,8 @@
 .digital-detail-thumbnails button { width: 52px; height: 42px; flex: 0 0 auto; overflow: hidden; padding: 0; border: 2px solid transparent; border-radius: 7px; background: #fff; cursor: pointer; }
 .digital-detail-thumbnails button.active { border-color: #087a4c; }
 .digital-detail-thumbnails img { width: 100%; height: 100%; object-fit: cover; }
+.digital-detail-video { width: 100%; overflow: hidden; border-radius: 12px; background: #101b2f; }
+.digital-detail-video video { display: block; width: 100%; max-height: 240px; aspect-ratio: 16 / 9; background: #101b2f; object-fit: contain; }
 .digital-image-lightbox { position: fixed; z-index: 1000; inset: 0; display: flex; align-items: center; justify-content: center; padding: 54px 70px; background: #07111fee; }
 .digital-image-lightbox > img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
 .digital-image-lightbox-close,.digital-image-lightbox-nav { position: absolute; display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid #ffffff50; border-radius: 50%; background: #142333cc; color: #fff; cursor: pointer; }

@@ -54,7 +54,7 @@
 .community-listing-gallery { position: relative; }
 .community-listing-image { position: relative; display: grid; place-items: center; height: 174px; overflow: hidden; background: #edf2ee; color: #91a198; }
 .community-sold-badge { position: absolute; top: 10px; left: 10px; padding: 5px 8px; border-radius: 4px; background: #991b1b; color: #fff; font-size: 9px; font-weight: 800; }
-.community-listing-promoted { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border-radius: 4px; background: #087a4c; color: #fff; font-size: 9px; font-weight: 850; letter-spacing: .3px; }
+.community-listing-promoted { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border: 1px solid #f3d37a; border-radius: 4px; background: linear-gradient(135deg, #fff4c2, #e5b83f); color: #4a3500; font-size: 9px; font-weight: 900; letter-spacing: .3px; box-shadow: 0 2px 8px rgba(74, 53, 0, .18); }
 .community-listing-image img { width: 100%; height: 100%; object-fit: cover; }
 .community-listing-image.is-empty { background: repeating-linear-gradient(135deg, #f0f4f1 0, #f0f4f1 12px, #e8eee9 12px, #e8eee9 24px); }
 .community-listing-thumbnails { display: flex; gap: 6px; overflow-x: auto; padding: 7px; border-top: 1px solid #e9eeea; background: #fff; scrollbar-width: thin; }
@@ -91,4 +91,4 @@
 .community-empty strong { color: #26392e; font-size: 14px; }
 .community-empty span { font-size: 11px; }
 @media (max-width: 800px) { .community-listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .community-market-page { padding: 24px 14px 50px; } .community-heading-row { align-items: stretch; flex-direction: column; } .community-create-button { align-self: flex-start; } .community-form-row { grid-template-columns: 1fr; } .community-listing-grid { grid-template-columns: 1fr; } .community-listing-image { height: 210px; } }
+@media (max-width: 560px) { .community-market-page { padding: 24px 14px 50px; } .community-heading-row { align-items: stretch; flex-direction: column; } .community-create-button { align-self: flex-start; } .community-form-row { grid-template-columns: 1fr; } .community-listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .community-listing-image { height: 210px; } }

@@ -38,9 +38,11 @@ export const adminApi = {
   bootstrap: (body) => apiRequest('/admin/signup', { method: 'POST', body, auth: false }),
   signIn: (body) => apiRequest('/admin/signin', { method: 'POST', body, auth: false }),
   profile: () => apiRequest('/admin/me'),
+  sendPushNotificationBroadcast: (body) => apiRequest('/admin/push-notifications/broadcast', { method: 'POST', body }),
   featureSettings: () => apiRequest('/admin/feature-settings'),
   updateFeatureSettings: (body) => apiRequest('/admin/feature-settings', { method: 'PUT', body }),
   overview: (query = '') => apiRequest(`/admin/overview${query}`),
+  companyTransactions: (query = '') => apiRequest(`/admin/company-transactions${query}`),
   walletDashboard: (query = '') => apiRequest(`/admin/wallet${query}`),
   treasury: () => apiRequest('/admin/treasury'),
   virtualNumberTransactions: (query = '') => apiRequest(`/admin/virtual-numbers/transactions${query}`),
@@ -68,6 +70,10 @@ export const adminApi = {
   updateAdPlacement: (key, body) => apiRequest(`/store/admin/ads/placements/${encodeURIComponent(key)}`, { method: 'PUT', body }),
   adCampaigns: (status = 'pending_review', page = 1, limit = 20) => apiRequest(`/store/admin/ads/campaigns?status=${encodeURIComponent(status)}&page=${page}&limit=${limit}`),
   reviewAdCampaign: (id, body) => apiRequest(`/store/admin/ads/campaigns/${encodeURIComponent(id)}/review`, { method: 'PATCH', body }),
+  pushAdPricing: () => apiRequest('/store/admin/ads/push-pricing'),
+  updatePushAdPricing: (body) => apiRequest('/store/admin/ads/push-pricing', { method: 'PUT', body }),
+  pushAdCampaigns: (status = 'pending_review', page = 1, limit = 20) => apiRequest(`/store/admin/ads/push-campaigns?status=${encodeURIComponent(status)}&page=${page}&limit=${limit}`),
+  reviewPushAdCampaign: (id, body) => apiRequest(`/store/admin/ads/push-campaigns/${encodeURIComponent(id)}/review`, { method: 'PATCH', body }),
   communityPromotionPricing: () => apiRequest('/store/admin/community-promotions/pricing'),
   updateCommunityPromotionPricing: (body) => apiRequest('/store/admin/community-promotions/pricing', { method: 'PUT', body }),
   communityPromotions: (status = 'pending_review', page = 1, limit = 20) => apiRequest(`/store/admin/community-promotions?status=${encodeURIComponent(status)}&page=${page}&limit=${limit}`),
@@ -77,6 +83,11 @@ export const adminApi = {
     const body = new FormData()
     body.append('image', file)
     return apiRequest('/store/admin/products/images', { method: 'POST', body })
+  },
+  uploadStoreProductPreviewVideo: (file) => {
+    const body = new FormData()
+    body.append('video', file)
+    return apiRequest('/store/admin/products/videos', { method: 'POST', body })
   },
   uploadStoreProductSourceCode: (file) => {
     const body = new FormData()

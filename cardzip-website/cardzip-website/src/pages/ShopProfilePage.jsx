@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, Camera, Copy, Download, MapPin, MessageCircle, Package, Phone, Store } from 'lucide-react'
 import jsPDF from 'jspdf'
 import { getUserToken, userApi } from '../services/api'
+import { getStorefrontPreferences } from '../services/storePreferences'
 import { formatNaira } from '../utils/currency'
 import { addCardzipLogo } from '../utils/receiptPdf'
 import CardzipLoader from '../components/CardzipLoader'
@@ -52,7 +53,8 @@ export default function ShopProfilePage({ shopSlug, onNavigate }) {
           }
           setProducts([])
         } else {
-          const productResult = await userApi.shopProducts(shopSlug, `?page=${pagination.page}&limit=12`)
+          const preferences = encodeURIComponent(JSON.stringify(getStorefrontPreferences()))
+          const productResult = await userApi.shopProducts(shopSlug, `?page=${pagination.page}&limit=12&preferences=${preferences}`)
           if (!active) return
           setProducts(Array.isArray(productResult.data) ? productResult.data : [])
           setPagination(productResult.pagination || { page: 1, totalPages: 1, totalItems: 0 })
@@ -212,26 +214,44 @@ export default function ShopProfilePage({ shopSlug, onNavigate }) {
                     <section className="shop-profile-products">
                       <div className="shop-market-section-heading"><div><span>AVAILABLE FROM THIS BUSINESS</span><h2>Shop products</h2></div><small>{pagination.totalItems} {pagination.totalItems === 1 ? 'product' : 'products'}</small></div>
                       {products.length === 0 ? <div className="shop-market-empty"><Camera size={25} /><strong>No available products yet</strong><span>Check back later to see what this shop has listed.</span></div> : (
-                        <div className="shop-product-grid">{products.map((product) => (
-                          <article
-                            className="shop-product-card shop-product-card-clickable"
-                            key={product._id}
-                            role="link"
-                            tabIndex={0}
-                            aria-label={`View ${product.name} details`}
-                            onClick={() => onNavigate?.(`/shops/${encodeURIComponent(shop.slug)}/products/${encodeURIComponent(product.slug)}`)}
-                            onKeyDown={(event) => {
-                              if (event.target !== event.currentTarget) return
-                              if (event.key === 'Enter' || event.key === ' ') {
-                                event.preventDefault()
-                                onNavigate?.(`/shops/${encodeURIComponent(shop.slug)}/products/${encodeURIComponent(product.slug)}`)
-                              }
-                            }}
-                          >
-                            <div className="shop-product-image">{(product.images?.[0] || product.imageUrl) ? <img src={product.images?.[0] || product.imageUrl} alt={product.name} loading="lazy" onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.add('is-empty') }} /> : <Camera size={25} />}</div>
-                            <div className="shop-product-info"><span>{product.category || 'General'} · {product.condition === 'used' ? 'Used' : 'Brand new'}</span><h3>{product.name}</h3><p>{product.description}</p><div><strong>{formatNaira(product.price)}</strong><small>{product.stock} available</small></div></div>
-                          </article>
-                        ))}</div>
+                        <div className="shop-product-grid">{products.map((product) => {
+                          const productPath = product.isDigitalAsset
+                            ? `/digital-assets/${encodeURIComponent(product.slug)}`
+                            : `/shops/${encodeURIComponent(shop.slug)}/products/${encodeURIComponent(product.slug)}`
+                          return (
+                            <article
+                              className="shop-product-card shop-product-card-clickable"
+                              key={product._id}
+                              role="link"
+                              tabIndex={0}
+                              aria-label={`View ${product.name} details`}
+                              onClick={() => onNavigate?.(productPath)}
+                              onKeyDown={(event) => {
+                                if (event.target !== event.currentTarget) return
+                                if (event.key === 'Enter' || event.key === ' ') {
+                                  event.preventDefault()
+                                  onNavigate?.(productPath)
+                                }
+                              }}
+                            >
+                              <div className="shop-product-image">
+                                {(product.images?.[0] || product.imageUrl) ? <img src={product.images?.[0] || product.imageUrl} alt={product.name} loading="lazy" onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.add('is-empty') }} /> : <Camera size={25} />}
+                                {product.isPromoted && <span className="shop-digital-promotion-badge">TOP PRODUCT</span>}
+                              </div>
+                              <div className="shop-product-info">
+                                <span>{product.isDigitalAsset ? `Digital asset · ${product.productType.replace('_', ' ')}` : `${product.category || 'General'} · ${product.condition === 'used' ? 'Used' : 'Brand new'}`}</span>
+                                <h3>{product.name}</h3>
+                                <p>{product.description}</p>
+                                <div>
+                                  <strong>{product.isDigitalAsset ? `From ${formatNaira(product.price)}` : formatNaira(product.price)}</strong>
+                                  <small>{product.isDigitalAsset
+                                    ? [product.usePrice > 0 && `Use ${formatNaira(product.usePrice)}`, product.templatePrice > 0 && `Template ${formatNaira(product.templatePrice)}`].filter(Boolean).join(' · ')
+                                    : `${product.stock} available`}</small>
+                                </div>
+                              </div>
+                            </article>
+                          )
+                        })}</div>
                       )}
                       {pagination.totalPages > 1 && <nav className="shop-market-pagination" aria-label="Shop product pages"><span>Page {pagination.page} of {pagination.totalPages}</span><div><button type="button" disabled={pagination.page <= 1} onClick={() => { setLoading(true); setPagination((current) => ({ ...current, page: current.page - 1 })) }}>Previous</button><button type="button" disabled={pagination.page >= pagination.totalPages} onClick={() => { setLoading(true); setPagination((current) => ({ ...current, page: current.page + 1 })) }}>Next</button></div></nav>}
                     </section>

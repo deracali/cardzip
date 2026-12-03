@@ -33,6 +33,7 @@ const emptyProduct = {
   isSold: false,
   image: '',
   images: [''],
+  previewVideoUrl: '',
   stock: '0',
   tags: '',
   isActive: true,
@@ -52,6 +53,13 @@ const formatNaira = (amount) => new Intl.NumberFormat('en-NG', {
   currency: 'NGN',
   maximumFractionDigits: 0,
 }).format(Number(amount || 0))
+
+const toDateTimeLocal = (value) => {
+  const date = new Date(value)
+  return Number.isFinite(date.getTime())
+    ? new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+    : ''
+}
 
 const MAX_TEMPLATE_ARCHIVE_SIZE = 500 * 1024 * 1024
 
@@ -119,6 +127,7 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
   const [generatingProductDetails, setGeneratingProductDetails] = useState(false)
   const [savingProduct, setSavingProduct] = useState(false)
   const [uploadingImageIndex, setUploadingImageIndex] = useState(null)
+  const [uploadingPreviewVideo, setUploadingPreviewVideo] = useState(false)
   const [uploadingSourceCode, setUploadingSourceCode] = useState(false)
   const [uploadingTemplateSourceCode, setUploadingTemplateSourceCode] = useState(false)
   const [uploadingTemplatePart, setUploadingTemplatePart] = useState(false)
@@ -172,6 +181,14 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
   const [adCampaignStatus, setAdCampaignStatus] = useState('pending_review')
   const [adCampaignPagination, setAdCampaignPagination] = useState({ page: 1, totalPages: 0, totalItems: 0 })
   const [adCampaignPage, setAdCampaignPage] = useState(1)
+  const [pushAdFee, setPushAdFee] = useState('')
+  const [savingPushAdFee, setSavingPushAdFee] = useState(false)
+  const [pushAdCampaigns, setPushAdCampaigns] = useState([])
+  const [pushAdCampaignStatus, setPushAdCampaignStatus] = useState('pending_review')
+  const [pushAdCampaignPage, setPushAdCampaignPage] = useState(1)
+  const [pushAdCampaignPagination, setPushAdCampaignPagination] = useState({ page: 1, totalPages: 0, totalItems: 0 })
+  const [pushAdScheduleDrafts, setPushAdScheduleDrafts] = useState({})
+  const [reviewingPushAdId, setReviewingPushAdId] = useState('')
   const [communityPromotionPrices, setCommunityPromotionPrices] = useState([
     { key: 'day', label: '1 day', days: 1, price: '' },
     { key: 'week', label: '1 week', days: 7, price: '' },
@@ -302,6 +319,8 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
           : [
             adminApi.adPlacements(),
             adminApi.adCampaigns(adCampaignStatus, adCampaignPage, 20),
+            adminApi.pushAdPricing(),
+            adminApi.pushAdCampaigns(pushAdCampaignStatus, pushAdCampaignPage, 20),
           ]
         return Promise.all(requests)
       })
@@ -319,7 +338,7 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
             setCommunityPromotionPage(Math.max(promotionResult.pagination.totalPages, 1))
           }
         } else {
-          const [placementResult, campaignResult] = results
+          const [placementResult, campaignResult, pushAdPricingResult, pushAdCampaignResult] = results
           setAdPlacements((placementResult.data || []).map((placement) => ({
             ...placement,
             durationPrices: (placement.durationPrices || []).map((item) => ({
@@ -328,6 +347,15 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
             })),
           })))
           setAdCampaigns(campaignResult.data || [])
+          setPushAdFee(String(Number(pushAdPricingResult.data?.fee) || 0))
+          setPushAdCampaigns(pushAdCampaignResult.data || [])
+          setPushAdCampaignPagination(pushAdCampaignResult.pagination || { page: pushAdCampaignPage, totalPages: 0, totalItems: 0 })
+          setPushAdScheduleDrafts((current) => Object.fromEntries(
+            (pushAdCampaignResult.data || []).map((campaign) => [
+              campaign._id,
+              current[campaign._id] || toDateTimeLocal(campaign.requestedSendAt),
+            ]),
+          ))
           setAdCampaignPagination(campaignResult.pagination || { page: adCampaignPage, totalPages: 0, totalItems: 0 })
           if (campaignResult.pagination && adCampaignPage > campaignResult.pagination.totalPages) {
             setAdCampaignPage(Math.max(campaignResult.pagination.totalPages, 1))
@@ -337,7 +365,7 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
       .catch((requestError) => { if (active) setAdSettingsError(requestError.message) })
       .finally(() => { if (active) setAdSettingsLoading(false) })
     return () => { active = false }
-  }, [activeSection, adCampaignPage, adCampaignStatus, communityPromotionPage, refreshKey])
+  }, [activeSection, adCampaignPage, adCampaignStatus, communityPromotionPage, pushAdCampaignPage, pushAdCampaignStatus, refreshKey])
 
   useEffect(() => {
     if (!productStatusOpen) return undefined
@@ -480,6 +508,37 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
     }
   }
 
+  const uploadProductPreviewVideo = async (file) => {
+    const supportedTypes = new Map([
+      ['video/mp4', '.mp4'],
+      ['video/webm', '.webm'],
+      ['video/quicktime', '.mov'],
+    ])
+    const expectedExtension = supportedTypes.get(file.type)
+    if (!expectedExtension || !file.name.toLowerCase().endsWith(expectedExtension)) {
+      setProductError('Choose an MP4, WebM, or MOV demo video.')
+      return
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setProductError('Demo videos must be 100 MB or smaller.')
+      return
+    }
+    setUploadingPreviewVideo(true)
+    setProductError('')
+    setNotice('')
+    try {
+      const result = await adminApi.uploadStoreProductPreviewVideo(file)
+      const previewVideoUrl = result.data?.url
+      if (!previewVideoUrl) throw new Error('The video upload did not return a saved URL.')
+      setProduct((current) => ({ ...current, previewVideoUrl }))
+      setNotice('Demo video uploaded. Save the product to publish it.')
+    } catch (uploadError) {
+      setProductError(uploadError.message || 'Could not upload the demo video.')
+    } finally {
+      setUploadingPreviewVideo(false)
+    }
+  }
+
   const uploadProductSourceCode = async (file, fieldName) => {
     const isTemplateArchive = fieldName === 'templateSourceCodeUrl'
     const setUploading = isTemplateArchive ? setUploadingTemplateSourceCode : setUploadingSourceCode
@@ -613,6 +672,7 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
     price: product.productType === 'product' ? Number(product.price) : 0,
     image: product.images[0]?.trim() || '',
     images: product.images.map((image) => image.trim()).filter(Boolean),
+    previewVideoUrl: product.productType === 'product' ? '' : product.previewVideoUrl.trim(),
     keyHighlights: product.keyHighlights.map((highlight) => highlight.trim()).filter(Boolean),
     specifications: product.specifications
       .map(({ label, value }) => ({ label: label.trim(), value: value.trim() }))
@@ -691,6 +751,7 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
       isSold: selectedProduct.isSold === true,
       image: productImages(selectedProduct)[0] || '',
       images: productImages(selectedProduct).length ? productImages(selectedProduct) : [''],
+      previewVideoUrl: selectedProduct.previewVideoUrl || '',
       stock: String(selectedProduct.stock ?? 0),
       tags: Array.isArray(selectedProduct.tags) ? selectedProduct.tags.join(', ') : '',
       sourceCodeUrl: selectedProduct.sourceCodeUrl || '',
@@ -837,6 +898,55 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
     }
   }
 
+  const savePushAdFee = async () => {
+    const fee = Number(pushAdFee)
+    if (!Number.isSafeInteger(fee) || fee < 0 || fee > 5000000) {
+      setAdSettingsError('Enter a whole-naira one-time push ad fee between ₦0 and ₦5,000,000.')
+      return
+    }
+    setSavingPushAdFee(true)
+    setAdSettingsError('')
+    try {
+      const result = await adminApi.updatePushAdPricing({ fee })
+      setPushAdFee(String(result.data.fee))
+      setNotice(fee > 0 ? 'One-time push advertisement fee saved.' : 'One-time push advertisements are disabled until a fee is set.')
+    } catch (requestError) {
+      setAdSettingsError(requestError.message)
+    } finally {
+      setSavingPushAdFee(false)
+    }
+  }
+
+  const reviewPushAdvertisement = async (campaign, status) => {
+    const reviewNote = status === 'rejected'
+      ? window.prompt('Add a short reason for rejecting this push advertisement:')
+      : ''
+    if (status === 'rejected' && reviewNote === null) return
+    const scheduledAt = pushAdScheduleDrafts[campaign._id]
+    if (status === 'scheduled' && (!scheduledAt || !Number.isFinite(new Date(scheduledAt).getTime()) || new Date(scheduledAt) <= new Date())) {
+      setAdSettingsError('Choose a final send time in the future before approving this request.')
+      return
+    }
+    setReviewingPushAdId(campaign._id)
+    setAdSettingsError('')
+    try {
+      await adminApi.reviewPushAdCampaign(campaign._id, {
+        status,
+        ...(status === 'scheduled' ? { scheduledAt: new Date(scheduledAt).toISOString() } : {}),
+        reviewNote,
+      })
+      setPushAdCampaigns((current) => current.filter((item) => item._id !== campaign._id))
+      setNotice(status === 'scheduled'
+        ? `Push advertisement "${campaign.title}" approved and scheduled.`
+        : `Push advertisement "${campaign.title}" rejected.`)
+      setRefreshKey((current) => current + 1)
+    } catch (requestError) {
+      setAdSettingsError(requestError.message)
+    } finally {
+      setReviewingPushAdId('')
+    }
+  }
+
   const saveCommunityPromotionPrices = async () => {
     setSavingCommunityPrices(true)
     setAdSettingsError('')
@@ -881,7 +991,7 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
     'digital-assets': ['Digital submissions', 'Review seller-submitted websites and apps before publishing.'],
     shops: ['Shop verification', 'Review business details and verify shop applications.'],
     promotions: ['Marketplace promotions', 'Set listing promotion prices and review paid placements.'],
-    ads: ['Banner advertisements', 'Set website and app banner prices and review campaigns.'],
+    ads: ['Banner advertisements', 'Set website and app banner prices, configure one-time push ads, and review campaigns.'],
   }
   const [pageTitle, pageSubtitle] = sectionTitles[activeSection] || sectionTitles.orders
   const sectionCount = activeSection === 'orders'
@@ -894,7 +1004,7 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
           ? `${shopApplicationsPagination.totalItems.toLocaleString()} applications`
           : activeSection === 'promotions'
             ? `${communityPromotions.length.toLocaleString()} promotions to review`
-            : `${adCampaigns.length.toLocaleString()} campaigns to review`
+            : `${adCampaigns.length.toLocaleString()} banner campaigns · ${pushAdCampaigns.length.toLocaleString()} push requests`
 
   return (
     <div className="ecommerce-page">
@@ -1032,7 +1142,7 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
               />
             </label>
           ) : activeSection === 'ads' ? (
-            <label className="form-group ecom-shop-status-filter">Campaigns
+            <div className="ecom-ad-status-filters"><label className="form-group ecom-shop-status-filter">Banner campaigns
               <CustomSelect
                 className="ecom-shop-status-select"
                 ariaLabel="Campaign status"
@@ -1048,6 +1158,25 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
                 }}
               />
             </label>
+              <label className="form-group ecom-shop-status-filter">Push ads
+                <CustomSelect
+                  className="ecom-shop-status-select"
+                  ariaLabel="Push advertisement status"
+                  value={pushAdCampaignStatus}
+                  options={[
+                    { value: 'pending_review', label: 'Pending review' },
+                    { value: 'scheduled', label: 'Scheduled' },
+                    { value: 'sent', label: 'Sent' },
+                    { value: 'rejected', label: 'Rejected' },
+                    { value: 'failed', label: 'Failed' },
+                  ]}
+                  onChange={(value) => {
+                    setPushAdCampaignPage(1)
+                    setPushAdCampaignStatus(value)
+                  }}
+                />
+              </label>
+            </div>
           ) : null}
         </div>
 
@@ -1160,7 +1289,7 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
                   {!digitalSubmissionsLoading && digitalSubmissions.map((asset) => {
                     const sourceUrl = asset.productType === 'website' ? asset.websiteUrl : asset.productType === 'app' ? asset.apkUrl : asset.iosAppUrl
                     return <tr key={asset._id}>
-                      <td><div className="ecom-product-cell">{asset.image ? <img src={asset.image} alt="" loading="lazy" /> : <span className="ecom-product-placeholder"><Package size={17} /></span>}<span className="ecom-product-copy"><strong>{truncateProductText(asset.name, 40)}</strong><small>{asset.category || 'Digital'}</small><span className="ecom-product-description">{truncateProductText(asset.description, 80)}</span><small>{asset.screenshots?.length || 0} screenshots uploaded</small></span></div></td>
+                      <td><div className="ecom-product-cell">{asset.image ? <img src={asset.image} alt="" loading="lazy" /> : <span className="ecom-product-placeholder"><Package size={17} /></span>}<span className="ecom-product-copy"><strong>{truncateProductText(asset.name, 40)}</strong><small>{asset.category || 'Digital'}</small><span className="ecom-product-description">{truncateProductText(asset.description, 80)}</span><small>{asset.screenshots?.length || 0} screenshots uploaded</small>{asset.previewVideoUrl && <a className="ecom-digital-preview-link" href={asset.previewVideoUrl} target="_blank" rel="noreferrer">Watch submitted demo video</a>}</span></div></td>
                       <td>{asset.owner?.name || 'Unknown'}<small className="ecom-shop-description">{asset.owner?.email || ''}</small><small className="ecom-shop-description">Contact: {asset.sellerContact}</small></td>
                       <td>{asset.productType === 'ios_app' ? 'iOS app' : asset.productType === 'app' ? 'Android app' : 'Website'}<small className="ecom-shop-description">{formatNaira(asset.price)}</small></td>
                       <td>{sourceUrl ? <a href={sourceUrl} target="_blank" rel="noreferrer">Open submitted URL</a> : 'Missing'}</td>
@@ -1326,6 +1455,15 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
                 {!adSettingsLoading && adPlacements.length === 0 && <p className="ecom-orders-empty">No banner placements found.</p>}
               </div>
             </section>
+            <section className="ecom-push-ad-pricing">
+              <div className="ecom-section-heading" style={{ marginBottom: 12 }}>
+                <div><strong>One-time push notification fee</strong><small className="ecom-shop-description">Advertisers pay this one-time amount through Paystack before their request enters admin review. Set ₦0 to temporarily disable new requests.</small></div>
+              </div>
+              <div className="ecom-push-ad-fee-control">
+                <label className="ecom-ad-price-field"><span>Fee <small>NGN</small></span><input aria-label="One-time push advertisement fee in naira" type="number" min="0" max="5000000" step="1" inputMode="numeric" value={pushAdFee} onChange={(event) => setPushAdFee(event.target.value)} /></label>
+                <button type="button" className="btn-primary" disabled={savingPushAdFee} onClick={() => void savePushAdFee()}>{savingPushAdFee ? 'Saving…' : 'Save push ad fee'}</button>
+              </div>
+            </section>
             <section>
               <div className="ecom-section-heading" style={{ marginBottom: 12 }}>
                 <div><strong>{adCampaignStatus.replaceAll('_', ' ')} advertisements</strong><small className="ecom-shop-description">Paid campaigns are not displayed until an administrator approves their creative.</small></div>
@@ -1360,6 +1498,48 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
                   </div>
                 </div>
               )}
+            </section>
+            <section>
+              <div className="ecom-section-heading" style={{ marginBottom: 12 }}>
+                <div><strong>{pushAdCampaignStatus.replaceAll('_', ' ')} one-time push ads</strong><small className="ecom-shop-description">Paid push requests go to all users with valid registered push devices. Approving a request schedules its send.</small></div>
+              </div>
+              <div className="table-responsive">
+                <table className="ecom-table">
+                  <thead><tr><th>Message</th><th>Advertiser</th><th>Requested / final time</th><th>Payment</th><th>Delivery</th><th className="text-right">Review</th></tr></thead>
+                  <tbody>
+                    {!adSettingsLoading && pushAdCampaigns.map((campaign) => (
+                      <tr key={campaign._id}>
+                        <td><strong>{campaign.title}</strong><small className="ecom-shop-description">{campaign.body}</small>{campaign.destinationUrl && <a className="ecom-digital-preview-link" href={campaign.destinationUrl} target="_blank" rel="noreferrer">Open destination</a>}</td>
+                        <td>{campaign.advertiser?.name || 'Unknown'}<small className="ecom-shop-description">{campaign.advertiser?.email || ''}</small></td>
+                        <td>Requested {new Date(campaign.requestedSendAt).toLocaleString()}
+                          {campaign.scheduledAt && <small className="ecom-shop-description">Scheduled {new Date(campaign.scheduledAt).toLocaleString()}</small>}
+                          {campaign.status === 'pending_review' && <input aria-label={`Final send time for ${campaign.title}`} className="ecom-push-ad-schedule-input" type="datetime-local" min={toDateTimeLocal(new Date())} value={pushAdScheduleDrafts[campaign._id] || ''} onChange={(event) => setPushAdScheduleDrafts((current) => ({ ...current, [campaign._id]: event.target.value }))} />}
+                        </td>
+                        <td>{formatNaira(campaign.amount)}<small className="ecom-shop-description">{campaign.paymentReference || 'Paystack confirmed'}</small></td>
+                        <td>
+                          {campaign.status === 'sent' || campaign.status === 'failed'
+                            ? <>{campaign.accepted || 0} accepted / {campaign.failed || 0} failed<small className="ecom-shop-description">{campaign.devices || 0} unique devices · {campaign.users || 0} users</small></>
+                            : <span className={`ecom-product-visibility ${campaign.status === 'scheduled' ? 'active' : 'inactive'}`}>{formatStatus(campaign.status)}</span>}
+                          {campaign.reviewNote && <small className="ecom-shop-description">{campaign.reviewNote}</small>}
+                          {campaign.deliveryErrors?.map((message) => <small className="ecom-shop-description" key={message}>{message}</small>)}
+                        </td>
+                        <td className="text-right">{campaign.status === 'pending_review' ? <div className="ecom-product-actions">
+                          <button type="button" className="btn-table-action" disabled={reviewingPushAdId === campaign._id} onClick={() => void reviewPushAdvertisement(campaign, 'scheduled')}><Check size={14} /> Approve &amp; schedule</button>
+                          <button type="button" className="ecom-delete-product" disabled={reviewingPushAdId === campaign._id} onClick={() => void reviewPushAdvertisement(campaign, 'rejected')}>Reject</button>
+                        </div> : <span className={`ecom-product-visibility ${campaign.status === 'sent' ? 'active' : 'inactive'}`}>{formatStatus(campaign.status)}</span>}</td>
+                      </tr>
+                    ))}
+                    {!adSettingsLoading && pushAdCampaigns.length === 0 && <tr><td colSpan="6" className="ecom-orders-empty"><ShoppingBag size={18} />No {pushAdCampaignStatus.replaceAll('_', ' ')} one-time push ads.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+              {pushAdCampaignPagination.totalPages > 1 && <div className="trade-history-footer">
+                <span>Page {pushAdCampaignPagination.page} of {pushAdCampaignPagination.totalPages} · {pushAdCampaignPagination.totalItems} requests</span>
+                <div className="pagination-controls">
+                  <button className="btn-page" type="button" disabled={adSettingsLoading || pushAdCampaignPage <= 1} onClick={() => setPushAdCampaignPage((page) => Math.max(1, page - 1))}>Previous</button>
+                  <button className="btn-page" type="button" disabled={adSettingsLoading || pushAdCampaignPage >= pushAdCampaignPagination.totalPages} onClick={() => setPushAdCampaignPage((page) => page + 1)}>Next</button>
+                </div>
+              </div>}
             </section>
             </>}
           </div>
@@ -1609,6 +1789,37 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
                   <label className="form-group">Buyer guide and setup instructions<textarea name="usageInstructions" rows="5" value={product.usageInstructions} onChange={updateProduct} maxLength={5000} required placeholder="Explain how buyers can use this item and what setup/support is included." /></label>
                 </section>
               )}
+              {product.productType !== 'product' && <section className="ecom-product-preview-video">
+                <div className="ecom-product-images-heading">
+                  <span>App / website demo video <small>Optional video preview shown on the customer product page.</small></span>
+                </div>
+                <label className={`ecom-upload-image-button${uploadingPreviewVideo || savingProduct ? ' is-disabled' : ''}`}>
+                  <Upload size={14} />
+                  <span>{uploadingPreviewVideo ? 'Uploading video…' : product.previewVideoUrl ? 'Replace demo video' : 'Choose demo video'}</span>
+                  <input
+                    aria-label="Upload app or website demo video"
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime"
+                    disabled={uploadingPreviewVideo || savingProduct}
+                    onChange={(event) => {
+                      const file = event.currentTarget.files?.[0]
+                      event.currentTarget.value = ''
+                      if (file) void uploadProductPreviewVideo(file)
+                    }}
+                  />
+                </label>
+                <small>{uploadingPreviewVideo ? 'Uploading demo video…' : 'MP4, WebM, or MOV · 100 MB maximum.'}</small>
+                {product.previewVideoUrl && <div className="ecom-product-preview-video-player">
+                  <video src={product.previewVideoUrl} controls preload="metadata" aria-label="App or website demo video preview" />
+                  <button
+                    type="button"
+                    className="ecom-remove-image-button"
+                    aria-label="Remove demo video"
+                    disabled={uploadingPreviewVideo || savingProduct}
+                    onClick={() => setProduct((current) => ({ ...current, previewVideoUrl: '' }))}
+                  ><X size={14} /></button>
+                </div>}
+              </section>}
               {product.productType === 'product' && <div className="ecom-product-images">
                 <div className="ecom-product-images-heading">
                   <span>Available colors <small>Customers must choose one before adding this product to their cart.</small></span>
@@ -1720,8 +1931,8 @@ export default function EcommercePage({ section = 'orders', onViewOrder }) {
               </label>
               {productError && <p className="wallet-notice error" role="alert"><AlertCircle size={15} />{productError}</p>}
               <div className="modal-actions">
-                <button className="btn-secondary" type="button" disabled={savingProduct} onClick={() => setModalOpen(false)}>Cancel</button>
-                <button className="btn-primary" type="submit" disabled={savingProduct || uploadingSourceCode || uploadingTemplateSourceCode || uploadingDocuments}>{savingProduct ? (editingProductId ? 'Saving changes…' : 'Adding product…') : (editingProductId ? 'Save changes' : 'Add product')}</button>
+                <button className="btn-secondary" type="button" disabled={savingProduct || uploadingPreviewVideo} onClick={() => setModalOpen(false)}>Cancel</button>
+                <button className="btn-primary" type="submit" disabled={savingProduct || uploadingSourceCode || uploadingTemplateSourceCode || uploadingDocuments || uploadingPreviewVideo}>{savingProduct ? (editingProductId ? 'Saving changes…' : 'Adding product…') : (editingProductId ? 'Save changes' : 'Add product')}</button>
               </div>
             </form>
           </section>

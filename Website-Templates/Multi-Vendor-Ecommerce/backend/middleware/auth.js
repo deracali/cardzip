@@ -9,6 +9,7 @@ export function createAuthMiddleware(store, secret) {
     const state = await store.read();
     const user = state.users.find((item) => item.id === claims.sub);
     if (!user) throw new HttpError(401, "Your account is no longer available.");
+    if (user.accountStatus === "suspended") throw new HttpError(403, "This account is suspended. Contact the marketplace administrator.");
     req.user = safeUser(user);
     next();
   };

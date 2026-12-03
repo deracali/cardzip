@@ -6,6 +6,7 @@ import './DigitalAssets.css'
 
 const MAX_SCREENSHOTS = 20
 const MAX_IMAGE_SIZE = 8 * 1024 * 1024
+const MAX_PREVIEW_VIDEO_SIZE = 100 * 1024 * 1024
 const MAX_BUYER_DOCUMENTS = 10
 const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024
 const MAX_SOURCE_CODE_ARCHIVE_SIZE = 100 * 1024 * 1024
@@ -40,6 +41,7 @@ export default function SubmitDigitalAssetPage({ onNavigate }) {
   const [documents, setDocuments] = useState([])
   const [photos, setPhotos] = useState([])
   const [photoNames, setPhotoNames] = useState([])
+  const [previewVideoFile, setPreviewVideoFile] = useState(null)
   const [submissions, setSubmissions] = useState([])
   const [uploadProgress, setUploadProgress] = useState('')
   const [saving, setSaving] = useState(false)
@@ -66,6 +68,28 @@ export default function SubmitDigitalAssetPage({ onNavigate }) {
     }
     setPhotos((current) => [...current, ...selected])
     setPhotoNames((current) => [...current, ...selected.map((file) => file.name)])
+    setError('')
+  }
+
+  const choosePreviewVideo = (event) => {
+    const file = event.target.files?.[0] || null
+    event.target.value = ''
+    if (!file) return
+    const supportedTypes = new Map([
+      ['video/mp4', '.mp4'],
+      ['video/webm', '.webm'],
+      ['video/quicktime', '.mov'],
+    ])
+    const expectedExtension = supportedTypes.get(file.type)
+    if (!expectedExtension || !file.name.toLowerCase().endsWith(expectedExtension)) {
+      setError('Choose an MP4, WebM, or MOV demo video.')
+      return
+    }
+    if (file.size > MAX_PREVIEW_VIDEO_SIZE) {
+      setError('Demo videos must be 100 MB or smaller.')
+      return
+    }
+    setPreviewVideoFile(file)
     setError('')
   }
 
@@ -126,6 +150,13 @@ export default function SubmitDigitalAssetPage({ onNavigate }) {
         if (!result.data?.url) throw new Error(`Screenshot ${index + 1} did not return a saved URL.`)
         uploadedPhotos.push(result.data.url)
       }
+      let previewVideoUrl = ''
+      if (previewVideoFile) {
+        setUploadProgress('Uploading app or website demo video…')
+        const result = await userApi.uploadSellerDigitalAssetPreviewVideo(previewVideoFile)
+        if (!result.data?.url) throw new Error('The demo video upload did not return a saved URL.')
+        previewVideoUrl = result.data.url
+      }
       const uploadArchive = async (file, label) => {
         if (!file) return {}
         setUploadProgress(`Uploading ${label} source-code ZIP…`)
@@ -181,6 +212,7 @@ export default function SubmitDigitalAssetPage({ onNavigate }) {
             ? { apkUrl: url }
             : { iosAppUrl: url }),
         screenshots: uploadedPhotos,
+        previewVideoUrl,
       })
       setSubmissions((current) => [result.data, ...current])
       setName('')
@@ -197,6 +229,7 @@ export default function SubmitDigitalAssetPage({ onNavigate }) {
       setDocuments([])
       setPhotos([])
       setPhotoNames([])
+      setPreviewVideoFile(null)
       setNotice('Your listing and source-code ZIP are submitted for review. Approval takes 1–3 business days; it appears in the marketplace only after an admin approves it.')
     } catch (submitError) {
       setError(submitError.message || 'Could not submit your listing.')
@@ -245,6 +278,8 @@ export default function SubmitDigitalAssetPage({ onNavigate }) {
           {documents.length > 0 && <div className="digital-screenshot-preview">{documents.map((file, index) => <span key={`${file.name}-${index}`}>{file.name}</span>)}</div>}
           <label className="digital-screenshot-picker"><UploadCloud size={19} /><strong>App or website screenshots</strong><span>Select 10–20 images. Buyers can view the full gallery only after payment; each image must be 8 MB or smaller.</span><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={choosePhotos} disabled={saving} /><b>{photos.length} of {MAX_SCREENSHOTS} selected · {photos.length < 10 ? `${10 - photos.length} more required` : 'Minimum met'}</b></label>
           {photoNames.length > 0 && <div className="digital-screenshot-preview">{photoNames.map((photoName, index) => <span key={`${photoName}-${index}`}>{index + 1}. {photoName}</span>)}</div>}
+          <label className="digital-screenshot-picker"><UploadCloud size={19} /><strong>App or website demo video (optional)</strong><span>Customers can preview this video after your listing is approved. MP4, WebM, or MOV · 100 MB maximum.</span><input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={choosePreviewVideo} disabled={saving} /><b>{previewVideoFile?.name || 'No demo video selected'}</b></label>
+          {previewVideoFile && <button className="digital-access-link" type="button" disabled={saving} onClick={() => setPreviewVideoFile(null)}>Remove selected demo video</button>}
           {error && <p className="digital-assets-error" role="alert">{error}</p>}
           {notice && <p className="digital-submit-success" role="status">{notice}</p>}
           {uploadProgress && <p className="digital-assets-state" role="status">{uploadProgress}</p>}

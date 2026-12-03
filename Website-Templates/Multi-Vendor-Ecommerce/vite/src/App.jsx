@@ -7,13 +7,25 @@ import {
 } from 'lucide-react'
 import './App.css'
 import MarketplaceAuthPage from './pages/MarketplaceAuthPage.jsx'
-import { AdminDashboard, ClientDashboard, VendorDashboard } from './pages/MarketplacePortals.jsx'
+import { AdminDashboard, ClientDashboard, PortalSelect, VendorDashboard } from './pages/MarketplacePortals.jsx'
 import {
   clearMarketplaceSession,
   getMarketplaceSession,
   marketplaceApi,
   saveMarketplaceSession,
 } from './services/marketplaceApi.js'
+
+const CART_STORAGE_KEY = 'markethub-vite-cart'
+const FAVORITES_STORAGE_KEY = 'markethub-vite-favorites'
+const readStoredList = (key) => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) || '[]')
+    return Array.isArray(stored) ? stored : []
+  } catch (error) {
+    console.error(`Could not read local ${key} data:`, error)
+    return []
+  }
+}
 
 const products = [
   { id: 'headphones', slug: 'soundmaster-pro-headphones', name: 'SoundMaster Pro Wireless Noise-Cancelling Headphones', category: 'Electronics', price: 49.99, oldPrice: 89.99, rating: 4.8, reviews: 2341, seller: 'TechTrend Co.', sellerSlug: 'techtrend', badge: 'FLASH DEAL', color: '#e5e9ef', image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=85', description: 'Tune out the noise and settle into rich, balanced sound. SoundMaster Pro pairs all-day comfort with dependable wireless listening and a fold-flat travel design.', specs: [['Battery life', '40 hours'], ['Connectivity', 'Bluetooth 5.3'], ['Weight', '265 g'], ['Warranty', '1 year'] ] },
@@ -65,6 +77,7 @@ function Brand({ navigate, light = false }) {
 
 function SiteHeader({ navigate, cartCount, favorites, query, setQuery, session }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [searchCategory, setSearchCategory] = useState('All categories')
   const submitSearch = (event) => {
     event.preventDefault()
     const text = query.trim()
@@ -81,9 +94,16 @@ function SiteHeader({ navigate, cartCount, favorites, query, setQuery, session }
           <label className="sr-only" htmlFor="site-search">Search products and shops</label>
           <Search size={18} />
           <input id="site-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products, brands, shops..." />
-          <select aria-label="Search category" defaultValue="All categories" onChange={(event) => {
-            if (event.target.value !== 'All categories') navigate(`/search?category=${encodeURIComponent(event.target.value)}`)
-          }}><option>All categories</option>{categories.map((category) => <option key={category.name}>{category.name}</option>)}</select>
+          <PortalSelect
+            label="Search category"
+            className="header-category-dropdown"
+            value={searchCategory}
+            options={[{ value: 'All categories', label: 'All categories' }, ...categories.map((category) => ({ value: category.name, label: category.name }))]}
+            onChange={(value) => {
+              setSearchCategory(value)
+              if (value !== 'All categories') navigate(`/search?category=${encodeURIComponent(value)}`)
+            }}
+          />
           <button type="submit">Search</button>
         </form>
         <div className="header-actions">
@@ -189,7 +209,7 @@ function SearchPage({ route, navigate, favorites, toggleFavorite, onAdd }) {
     const max = Number(maximumPrice)
     setPriceRange([minimumPrice === '' ? 0 : min, maximumPrice === '' ? Infinity : max])
   }
-  return <main className="shell content-page"><div className="breadcrumbs"><AppLink to="/" navigate={navigate}>Home</AppLink><ChevronRight size={13} /><span>{category || 'Shop all'}</span></div><div className="page-title-row"><div><span className="section-kicker">THE MARKETPLACE</span><h1>{query ? `Results for “${query}”` : category || 'Shop all the good things'}</h1><p>{filtered.length} thoughtful finds from independent shops</p></div><label className="sort-select"><ArrowDownWideNarrow size={16} /><span className="sr-only">Sort products</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="rating">Top rated</option></select></label></div><div className="results-layout"><aside className="filter-panel"><div className="filter-heading"><SlidersHorizontal size={17} /><b>Filters</b><button onClick={clearFilters}>Clear</button></div><div className="filter-group"><b>Category</b>{categories.map((item) => <label key={item.name} className="filter-option"><input type="radio" name="category" checked={categoryFilter === item.name} onChange={() => setCategoryFilter(item.name)} />{item.name}</label>)}</div><div className="filter-group"><b>Customer rating</b><label className="filter-option"><input type="checkbox" checked={topRatedOnly} onChange={(event) => setTopRatedOnly(event.target.checked)} /> 4 stars &amp; up <span>★</span></label></div><div className="filter-group"><b>Price</b><div className="price-inputs"><input aria-label="Minimum price" placeholder="$ Min" type="number" min="0" value={minimumPrice} onChange={(event) => setMinimumPrice(event.target.value)} /><span>to</span><input aria-label="Maximum price" placeholder="$ Max" type="number" min="0" value={maximumPrice} onChange={(event) => setMaximumPrice(event.target.value)} /></div><button className="filter-apply" onClick={applyPriceFilter}>Apply price</button></div><AppLink to="/seller/join" navigate={navigate} className="seller-promo"><Store size={18} /><b>Have something special?</b><span>Open your own shop with us.</span><span>Learn how <ArrowRight size={13} /></span></AppLink></aside><div className="results-main"><div className="results-note"><span>{categoryFilter || 'All categories'} <b>·</b> {filtered.length} results</span><span><ShieldCheck size={15} /> Shop small, shop confidently</span></div><ProductGrid items={filtered} navigate={navigate} favorites={favorites} toggleFavorite={toggleFavorite} onAdd={onAdd} /></div></div></main>
+  return <main className="shell content-page"><div className="breadcrumbs"><AppLink to="/" navigate={navigate}>Home</AppLink><ChevronRight size={13} /><span>{category || 'Shop all'}</span></div><div className="page-title-row"><div><span className="section-kicker">THE MARKETPLACE</span><h1>{query ? `Results for “${query}”` : category || 'Shop all the good things'}</h1><p>{filtered.length} thoughtful finds from independent shops</p></div><label className="sort-select"><ArrowDownWideNarrow size={16} /><span className="sr-only">Sort products</span><PortalSelect label="Sort products" className="search-sort-dropdown" value={sort} options={[{ value: 'featured', label: 'Featured' }, { value: 'price-low', label: 'Price: low to high' }, { value: 'price-high', label: 'Price: high to low' }, { value: 'rating', label: 'Top rated' }]} onChange={setSort} /></label></div><div className="results-layout"><aside className="filter-panel"><div className="filter-heading"><SlidersHorizontal size={17} /><b>Filters</b><button onClick={clearFilters}>Clear</button></div><div className="filter-group"><b>Category</b>{categories.map((item) => <label key={item.name} className="filter-option"><input type="radio" name="category" checked={categoryFilter === item.name} onChange={() => setCategoryFilter(item.name)} />{item.name}</label>)}</div><div className="filter-group"><b>Customer rating</b><label className="filter-option"><input type="checkbox" checked={topRatedOnly} onChange={(event) => setTopRatedOnly(event.target.checked)} /> 4 stars &amp; up <span>★</span></label></div><div className="filter-group"><b>Price</b><div className="price-inputs"><input aria-label="Minimum price" placeholder="$ Min" type="number" min="0" value={minimumPrice} onChange={(event) => setMinimumPrice(event.target.value)} /><span>to</span><input aria-label="Maximum price" placeholder="$ Max" type="number" min="0" value={maximumPrice} onChange={(event) => setMaximumPrice(event.target.value)} /></div><button className="filter-apply" onClick={applyPriceFilter}>Apply price</button></div><AppLink to="/seller/join" navigate={navigate} className="seller-promo"><Store size={18} /><b>Have something special?</b><span>Open your own shop with us.</span><span>Learn how <ArrowRight size={13} /></span></AppLink></aside><div className="results-main"><div className="results-note"><span>{categoryFilter || 'All categories'} <b>·</b> {filtered.length} results</span><span><ShieldCheck size={15} /> Shop small, shop confidently</span></div><ProductGrid items={filtered} navigate={navigate} favorites={favorites} toggleFavorite={toggleFavorite} onAdd={onAdd} /></div></div></main>
 }
 
 function DealsPage({ navigate, favorites, toggleFavorite, onAdd }) {
@@ -228,9 +248,8 @@ function CheckoutPage({ cart, navigate }) {
   const [formMessage, setFormMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [providers, setProviders] = useState([])
-  const [providersLoaded, setProvidersLoaded] = useState(false)
   const [currency, setCurrency] = useState('USD')
-  const [selectedProvider, setSelectedProvider] = useState('paystack')
+  const [selectedProvider, setSelectedProvider] = useState('demo')
   const subtotal = cart.reduce((sum, item) => sum + productFor(item.id).price * item.quantity, 0)
   const shippingRates = { standard: subtotal >= 75 ? 0 : 4.99, express: 12.99, 'same-day': 19.99 }
   const tax = subtotal * 0.08
@@ -247,7 +266,6 @@ function CheckoutPage({ cart, navigate }) {
         if (enabledProviders.length) setSelectedProvider(enabledProviders[0].id)
       })
       .catch((requestError) => { if (active) setFormMessage(requestError.message) })
-      .finally(() => { if (active) setProvidersLoaded(true) })
     return () => { active = false }
   }, [])
 
@@ -293,7 +311,7 @@ function CheckoutPage({ cart, navigate }) {
     }
   }
   if (!cart.length) return <main className="shell content-page checkout-empty"><div className="empty-cart-icon"><ShoppingBag size={30} /></div><h1>Your bag is empty</h1><p>Add something you love, then come back to checkout.</p><AppLink to="/search" navigate={navigate} className="button button-orange">Explore the marketplace <ArrowRight size={16} /></AppLink></main>
-  return <main className="shell content-page checkout-page"><div className="checkout-top"><AppLink to="/cart" navigate={navigate}><ArrowLeft size={15} /> Back to your bag</AppLink><Brand navigate={navigate} /><span><ShieldCheck size={15} /> Secure checkout</span></div><div className="checkout-heading"><span className="section-kicker">JUST A FEW MORE DETAILS</span><h1>Checkout</h1><p>Your shop is supporting {new Set(cart.map((item) => productFor(item.id).seller)).size} independent {new Set(cart.map((item) => productFor(item.id).seller)).size === 1 ? 'seller' : 'sellers'}.</p></div><div className="checkout-layout"><form className="checkout-form" onSubmit={startCheckout}><section className="checkout-section"><div className="checkout-section-title"><span>1</span><div><h2>Contact information</h2><p>Where should your order updates go?</p></div></div><label className="form-label">Email address<input name="email" type="email" placeholder="you@example.com" autoComplete="email" required /></label><label className="checkbox-row"><input type="checkbox" /> Send me occasional notes about new shops and special finds</label></section><section className="checkout-section"><div className="checkout-section-title"><span>2</span><div><h2>Shipping address</h2><p>Each seller ships your order with care.</p></div></div><div className="form-grid"><label className="form-label">First name<input name="firstName" autoComplete="given-name" required /></label><label className="form-label">Last name<input name="lastName" autoComplete="family-name" required /></label><label className="form-label form-span">Street address<input name="address" autoComplete="street-address" placeholder="Street and number" required /></label><label className="form-label">City<input name="city" autoComplete="address-level2" required /></label><label className="form-label">State / region<input name="state" autoComplete="address-level1" required /></label><label className="form-label">ZIP code<input name="zip" autoComplete="postal-code" required /></label><label className="form-label">Country<select name="country" defaultValue="United States"><option>United States</option><option>Canada</option><option>United Kingdom</option></select></label></div></section><section className="checkout-section"><div className="checkout-section-title"><span>3</span><div><h2>Delivery speed</h2><p>Choose the option that works for you.</p></div></div><div className="choice-list">{[['standard', 'Standard', '3–6 business days', shippingRates.standard === 0 ? 'FREE' : money(shippingRates.standard)], ['express', 'Express', '1–2 business days', money(12.99)], ['same-day', 'Same day', 'Available in select areas', money(19.99)]].map(([value, name, description, price]) => <label className={`choice-card ${shippingMethod === value ? 'choice-selected' : ''}`} key={value}><input type="radio" name="delivery" value={value} checked={shippingMethod === value} onChange={() => setShippingMethod(value)} /><Truck size={18} /><span><b>{name}</b><small>{description}</small></span><strong>{price}</strong></label>)}</div></section><section className="checkout-section"><div className="checkout-section-title"><span>4</span><div><h2>Payment method</h2><p>Choose a secure payment provider for your {currency} order.</p></div></div>{providers.length ? <div className="choice-list">{providers.map((provider) => <label className={`choice-card ${selectedProvider === provider.id ? 'choice-selected' : ''}`} key={provider.id}><input type="radio" name="provider" value={provider.id} checked={selectedProvider === provider.id} onChange={() => setSelectedProvider(provider.id)} /><span><b>{provider.name}</b><small>Hosted checkout · {currency}</small></span></label>)}</div> : <div className="demo-payment-note"><ShieldCheck size={17} /><p><b>{providersLoaded ? 'Checkout is unavailable' : 'Checking payment providers'}</b><br />{providersLoaded ? `No payment provider is configured for ${currency}. Contact the store administrator.` : 'Please wait while secure checkout availability is checked.'}</p></div>}</section><button className="button button-orange place-order-button" type="submit" disabled={submitting || !providers.length}>{submitting ? 'Connecting to provider…' : `Continue to payment · ${money(total)}`} <ArrowRight size={16} /></button>{formMessage && <p className="inline-notice" role="alert">{formMessage}</p>}</form><aside className="order-summary checkout-summary"><h2>Your order</h2>{cart.map((item) => { const product = productFor(item.id); return <div className="checkout-product" key={item.id}><div className="checkout-product-image" style={{ backgroundColor: product.color }}><img src={product.image} alt="" onError={(event) => { event.currentTarget.style.display = 'none' }} /><span>{item.quantity}</span></div><div><b>{product.name}</b><small>{product.seller}</small></div><strong>{money(product.price * item.quantity)}</strong></div>})}<div className="summary-line"><span>Subtotal</span><b>{money(subtotal)}</b></div><div className="summary-line"><span>Estimated shipping</span><b>{shippingRates[shippingMethod] === 0 ? 'FREE' : money(shippingRates[shippingMethod])}</b></div><div className="summary-line"><span>Estimated tax</span><b>{money(tax)}</b></div><div className="summary-total"><span>Estimated total</span><b>{money(total)}</b></div><div className="safe-checkout"><ShieldCheck size={17} /><span><b>Provider-verified payment</b><small>Card or bank details stay on provider checkout.</small></span></div></aside></div></main>
+  return <main className="shell content-page checkout-page"><div className="checkout-top"><AppLink to="/cart" navigate={navigate}><ArrowLeft size={15} /> Back to your bag</AppLink><Brand navigate={navigate} /><span><ShieldCheck size={15} /> Local demo checkout</span></div><div className="checkout-heading"><span className="section-kicker">JUST A FEW MORE DETAILS</span><h1>Checkout</h1><p>Your shop is supporting {new Set(cart.map((item) => productFor(item.id).seller)).size} independent {new Set(cart.map((item) => productFor(item.id).seller)).size === 1 ? 'seller' : 'sellers'}.</p></div><div className="checkout-layout"><form className="checkout-form" onSubmit={startCheckout}><section className="checkout-section"><div className="checkout-section-title"><span>1</span><div><h2>Contact information</h2><p>Where should your order updates go?</p></div></div><label className="form-label">Email address<input name="email" type="email" placeholder="you@example.com" autoComplete="email" required /></label><label className="checkbox-row"><input type="checkbox" /> Send me occasional notes about new shops and special finds</label></section><section className="checkout-section"><div className="checkout-section-title"><span>2</span><div><h2>Shipping address</h2><p>Each seller ships your order with care.</p></div></div><div className="form-grid"><label className="form-label">First name<input name="firstName" autoComplete="given-name" required /></label><label className="form-label">Last name<input name="lastName" autoComplete="family-name" required /></label><label className="form-label form-span">Street address<input name="address" autoComplete="street-address" placeholder="Street and number" required /></label><label className="form-label">City<input name="city" autoComplete="address-level2" required /></label><label className="form-label">State / region<input name="state" autoComplete="address-level1" required /></label><label className="form-label">ZIP code<input name="zip" autoComplete="postal-code" required /></label><label className="form-label">Country<select name="country" defaultValue="United States"><option>United States</option><option>Canada</option><option>United Kingdom</option></select></label></div></section><section className="checkout-section"><div className="checkout-section-title"><span>3</span><div><h2>Delivery speed</h2><p>Choose the option that works for you.</p></div></div><div className="choice-list">{[['standard', 'Standard', '3–6 business days', shippingRates.standard === 0 ? 'FREE' : money(shippingRates.standard)], ['express', 'Express', '1–2 business days', money(12.99)], ['same-day', 'Same day', 'Available in select areas', money(19.99)]].map(([value, name, description, price]) => <label className={`choice-card ${shippingMethod === value ? 'choice-selected' : ''}`} key={value}><input type="radio" name="delivery" value={value} checked={shippingMethod === value} onChange={() => setShippingMethod(value)} /><Truck size={18} /><span><b>{name}</b><small>{description}</small></span><strong>{price}</strong></label>)}</div></section><section className="checkout-section"><div className="checkout-section-title"><span>4</span><div><h2>Demo order</h2><p>This Vite preview saves an example order to this browser only.</p></div></div><div className="demo-payment-note"><ShieldCheck size={17} /><p><b>No payment provider is connected.</b><br />The order is saved locally for preview and no card is charged.</p></div></section><button className="button button-orange place-order-button" type="submit" disabled={submitting || !providers.length}>{submitting ? 'Saving local order…' : `Save demo order · ${money(total)}`} <ArrowRight size={16} /></button>{formMessage && <p className="inline-notice" role="alert">{formMessage}</p>}</form><aside className="order-summary checkout-summary"><h2>Your order</h2>{cart.map((item) => { const product = productFor(item.id); return <div className="checkout-product" key={item.id}><div className="checkout-product-image" style={{ backgroundColor: product.color }}><img src={product.image} alt="" onError={(event) => { event.currentTarget.style.display = 'none' }} /><span>{item.quantity}</span></div><div><b>{product.name}</b><small>{product.seller}</small></div><strong>{money(product.price * item.quantity)}</strong></div>})}<div className="summary-line"><span>Subtotal</span><b>{money(subtotal)}</b></div><div className="summary-line"><span>Estimated shipping</span><b>{shippingRates[shippingMethod] === 0 ? 'FREE' : money(shippingRates[shippingMethod])}</b></div><div className="summary-line"><span>Estimated tax</span><b>{money(tax)}</b></div><div className="summary-total"><span>Estimated total</span><b>{money(total)}</b></div><div className="safe-checkout"><ShieldCheck size={17} /><span><b>Local demo order</b><small>No payment details are collected or stored.</small></span></div></aside></div></main>
 }
 
 function PaymentReturnPage({ navigate }) {
@@ -311,23 +329,9 @@ function PaymentReturnPage({ navigate }) {
     let active = true
     async function confirmPayment() {
       if (cancelled) {
-        try {
-          let paymentCompleted = false
-          if (provider === 'stripe' && orderNumber && getMarketplaceSession()?.user.role === 'client') {
-            const result = await marketplaceApi.cancelStripePayment(orderNumber)
-            paymentCompleted = Boolean(result.paid)
-          }
-          if (active) {
-            setStatus(paymentCompleted ? 'paid' : 'cancelled')
-            setMessage(paymentCompleted
-              ? `Payment confirmed${orderNumber ? ` for order ${orderNumber}` : ''}.`
-              : 'Checkout was cancelled. No payment confirmation was received.')
-          }
-        } catch (error) {
-          if (active) {
-            setStatus('failed')
-            setMessage(error.message || 'Could not confirm the checkout cancellation.')
-          }
+        if (active) {
+          setStatus('cancelled')
+          setMessage('Checkout was cancelled. No payment was made in this local demo.')
         }
         return
       }
@@ -343,16 +347,19 @@ function PaymentReturnPage({ navigate }) {
       }
 
       try {
-        if (provider === 'paystack' && reference) {
-          await marketplaceApi.verifyPaystackPayment(reference)
+        if (provider === 'demo' && reference) {
+          await marketplaceApi.verifyDemoPayment(reference)
+          if (active) {
+            setStatus('demo')
+            setMessage(`Demo order ${orderNumber} saved in this browser. No payment was made.`)
+          }
+          return
+        } else if (provider === 'paystack' && reference) {
+          throw new Error('The Vite demo does not connect to Paystack.')
         } else if (provider === 'stripe' && sessionId) {
-          await marketplaceApi.verifyStripePayment(sessionId)
+          throw new Error('The Vite demo does not connect to Stripe.')
         } else {
           throw new Error('The payment return link is incomplete.')
-        }
-        if (active) {
-          setStatus('paid')
-          setMessage(`Payment confirmed${orderNumber ? ` for order ${orderNumber}` : ''}.`)
         }
       } catch (error) {
         if (active) {
@@ -370,11 +377,11 @@ function PaymentReturnPage({ navigate }) {
   return <main className="shell content-page order-complete">
     <div className={`complete-icon ${status === 'failed' ? 'payment-failed-icon' : ''}`}><ShieldCheck size={34} /></div>
     <span className="section-kicker">MARKETHUB CHECKOUT</span>
-    <h1>{status === 'paid' ? 'Payment confirmed' : status === 'cancelled' ? 'Checkout cancelled' : status === 'failed' ? 'Payment not confirmed' : 'Confirming your payment'}</h1>
+    <h1>{status === 'demo' ? 'Demo order saved' : status === 'paid' ? 'Payment confirmed' : status === 'cancelled' ? 'Checkout cancelled' : status === 'failed' ? 'Payment not confirmed' : 'Confirming your payment'}</h1>
     <p role={status === 'failed' ? 'alert' : 'status'}>{message}</p>
     {status === 'failed' && needsLogin && <AppLink to={`/login?redirect=${encodeURIComponent(returnPath)}`} navigate={navigate} className="button button-orange">Sign in to confirm</AppLink>}
     {status === 'failed' && !needsLogin && <p>If your provider shows a completed charge, contact the store administrator with your order reference.</p>}
-    {(status === 'paid' || status === 'cancelled') && <AppLink to="/dashboard" navigate={navigate} className="button button-orange">View your orders <ArrowRight size={16} /></AppLink>}
+    {(status === 'demo' || status === 'paid' || status === 'cancelled') && <AppLink to="/dashboard" navigate={navigate} className="button button-orange">View your orders <ArrowRight size={16} /></AppLink>}
     <AppLink to="/search" navigate={navigate} className="button button-outline">Return to the marketplace</AppLink>
   </main>
 }
@@ -398,7 +405,7 @@ function HelpPage({ shipping = false, navigate }) {
     ]
     : [
       ['orders', 'Where is my order?', 'After a shop dispatches your order, tracking details are sent to your email. This demo storefront does not create real shipments.'],
-      ['payments', 'Is checkout secure?', 'Checkout uses a hosted Paystack or Stripe page when the backend provider is configured. The storefront never handles card details.'],
+      ['payments', 'Is checkout secure?', 'This Vite preview saves a sample order to browser localStorage only. It does not charge a card or connect to a payment provider.'],
       ['returns', 'What is your return policy?', 'Most shops accept returns within 30 days. Return policies can vary by seller, so check the listing or contact the shop before ordering.'],
       ['sellers', 'How do I open a shop?', 'We would love to have you. Visit our seller page to learn how to get started.'],
     ]
@@ -427,8 +434,8 @@ function NotFound({ navigate }) {
 
 function App() {
   const [route, setRoute] = useState(`${window.location.pathname}${window.location.search}`)
-  const [cart, setCart] = useState([])
-  const [favorites, setFavorites] = useState([])
+  const [cart, setCart] = useState(() => readStoredList(CART_STORAGE_KEY))
+  const [favorites, setFavorites] = useState(() => readStoredList(FAVORITES_STORAGE_KEY))
   const [query, setQuery] = useState('')
   const [toast, setToast] = useState('')
   const [marketSession, setMarketSession] = useState(() => getMarketplaceSession())
@@ -443,8 +450,17 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
   useEffect(() => {
+    if (route.split('?')[0] === '/admin/login') navigate('/login?redirect=/admin')
+  }, [route])
+  useEffect(() => {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart))
+  }, [cart])
+  useEffect(() => {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites))
+  }, [favorites])
+  useEffect(() => {
     const pathname = route.split('?')[0]
-    const titles = { '/': 'MarketHub | Good things, made by good people', '/search': 'Shop all | MarketHub', '/deals': "Today's deals | MarketHub", '/cart': 'Your bag | MarketHub', '/checkout': 'Checkout | MarketHub', '/login': 'Sign in | MarketHub', '/signup': 'Create an account | MarketHub', '/admin/login': 'Administrator sign in | MarketHub', '/admin': 'Marketplace administration | MarketHub', '/dashboard': 'Your orders | MarketHub', '/vendor/dashboard': 'Seller studio | MarketHub', '/forgot-password': 'Reset your password | MarketHub', '/wishlist': 'Your wishlist | MarketHub', '/help': 'Help center | MarketHub', '/help/shipping': 'Shipping & returns | MarketHub', '/contact': 'Contact us | MarketHub', '/seller/join': 'Open a shop | MarketHub' }
+    const titles = { '/': 'MarketHub | Good things, made by good people', '/search': 'Shop all | MarketHub', '/deals': "Today's deals | MarketHub", '/cart': 'Your bag | MarketHub', '/checkout': 'Checkout | MarketHub', '/login': 'Sign in | MarketHub', '/signup': 'Create an account | MarketHub', '/admin': 'Marketplace administration | MarketHub', '/admin/vendors': 'Vendors | MarketHub Admin', '/admin/products': 'Products | MarketHub Admin', '/admin/orders': 'Orders | MarketHub Admin', '/admin/analytics': 'Analytics | MarketHub Admin', '/admin/users': 'Users | MarketHub Admin', '/dashboard': 'Your orders | MarketHub', '/vendor/dashboard': 'Seller studio | MarketHub', '/vendor/products': 'Products | MarketHub Seller', '/vendor/inventory': 'Inventory | MarketHub Seller', '/vendor/orders': 'Orders | MarketHub Seller', '/vendor/analytics': 'Analytics | MarketHub Seller', '/vendor/customers': 'Customers | MarketHub Seller', '/forgot-password': 'Reset your password | MarketHub', '/wishlist': 'Your wishlist | MarketHub', '/help': 'Help center | MarketHub', '/help/shipping': 'Shipping & returns | MarketHub', '/contact': 'Contact us | MarketHub', '/seller/join': 'Open a shop | MarketHub' }
     document.title = titles[pathname] || 'Shop independent | MarketHub'
   }, [route])
   useEffect(() => {
@@ -500,17 +516,17 @@ function App() {
   else if (routePath === '/cart') page = <CartPage cart={cart} navigate={navigate} changeQuantity={changeQuantity} removeItem={(id) => setCart((current) => current.filter((item) => item.id !== id))} {...common} />
   else if (routePath === '/checkout') page = <CheckoutPage cart={cart} navigate={navigate} />
   else if (routePath === '/payment/return') page = <PaymentReturnPage navigate={navigate} />
-  else if (routePath === '/login' || routePath === '/signup' || routePath === '/admin/login') page = <AuthPage signup={routePath === '/signup'} admin={routePath === '/admin/login'} navigate={navigate} onAuthenticated={handleAuthenticated} />
+  else if (routePath === '/login' || routePath === '/signup') page = <AuthPage signup={routePath === '/signup'} navigate={navigate} onAuthenticated={handleAuthenticated} />
   else if (routePath === '/dashboard') page = <ClientDashboard session={marketSession} navigate={navigate} onLogout={handleLogout} />
-  else if (routePath === '/vendor/dashboard') page = <VendorDashboard session={marketSession} navigate={navigate} onLogout={handleLogout} />
-  else if (routePath === '/admin') page = <AdminDashboard session={marketSession} navigate={navigate} onLogout={handleLogout} />
+  else if (['/vendor/dashboard', '/vendor/products', '/vendor/inventory', '/vendor/orders', '/vendor/analytics', '/vendor/customers'].includes(routePath)) page = <VendorDashboard session={marketSession} navigate={navigate} onLogout={handleLogout} route={routePath} />
+  else if (['/admin', '/admin/vendors', '/admin/products', '/admin/orders', '/admin/analytics', '/admin/users'].includes(routePath)) page = <AdminDashboard session={marketSession} navigate={navigate} onLogout={handleLogout} route={routePath} />
   else if (routePath === '/forgot-password') page = <ForgotPasswordPage navigate={navigate} />
   else if (routePath === '/help' || routePath === '/help/shipping') page = <HelpPage shipping={routePath === '/help/shipping'} navigate={navigate} />
   else if (routePath === '/contact') page = <ContactPage navigate={navigate} />
   else if (routePath === '/wishlist') page = <WishlistPage {...common} />
   else page = <NotFound navigate={navigate} />
-  const hideHeader = routePath === '/checkout'
-  return <div className="app-shell">{!hideHeader && <SiteHeader navigate={navigate} cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)} favorites={favorites} query={query} setQuery={setQuery} session={marketSession} />}{page}{!hideHeader && <SiteFooter navigate={navigate} />}{toast && <div className="toast-message" role="status"><Check size={17} /> {toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={15} /></button></div>}</div>
+  const hideChrome = routePath === '/checkout' || routePath.startsWith('/admin') || routePath.startsWith('/vendor/')
+  return <div className="app-shell">{!hideChrome && <SiteHeader navigate={navigate} cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)} favorites={favorites} query={query} setQuery={setQuery} session={marketSession} />}{page}{!hideChrome && <SiteFooter navigate={navigate} />}{toast && <div className="toast-message" role="status"><Check size={17} /> {toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={15} /></button></div>}</div>
 }
 
 export default App

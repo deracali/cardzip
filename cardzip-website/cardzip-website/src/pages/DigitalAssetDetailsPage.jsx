@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Code2, Download, Globe2, LifeBuoy, Smartphone, X, ZoomIn } from 'lucide-react'
 import { getUserToken, userApi } from '../services/api'
+import { recordProductInteraction } from '../services/storePreferences'
 import { formatNaira } from '../utils/currency'
 import CardzipLoader from '../components/CardzipLoader'
 import ReportListingButton from '../components/ReportListingButton'
@@ -40,6 +41,7 @@ export default function DigitalAssetDetailsPage({ digitalAssetSlug, onNavigate }
   const [promotionError, setPromotionError] = useState('')
   const [relatedAssets, setRelatedAssets] = useState([])
   const [relatedAssetsError, setRelatedAssetsError] = useState('')
+  const viewedAssetSlug = useRef('')
   const isApp = asset?.productType === 'app' || asset?.productType === 'ios_app'
   const isAndroidApp = asset?.productType === 'app'
   const previewUrl = getPreviewUrl(asset?.websiteUrl)
@@ -124,6 +126,10 @@ export default function DigitalAssetDetailsPage({ digitalAssetSlug, onNavigate }
       .then((result) => {
         if (!active) return
         setAsset(result.data)
+        if (viewedAssetSlug.current !== digitalAssetSlug) {
+          recordProductInteraction(result.data, 'view')
+          viewedAssetSlug.current = digitalAssetSlug
+        }
         setLoadedSlug(digitalAssetSlug)
       })
       .catch((requestError) => {
@@ -336,6 +342,11 @@ export default function DigitalAssetDetailsPage({ digitalAssetSlug, onNavigate }
               {assetImages.map((image, index) => <button key={image} type="button" className={index === selectedImageIndex ? 'active' : ''} onClick={() => selectImageIndex(index)} aria-label={`Show image ${index + 1}`}>
                 <img src={image} alt="" />
               </button>)}
+            </div>}
+            {asset.previewVideoUrl && <div className="digital-detail-video">
+              <video src={asset.previewVideoUrl} controls preload="metadata" playsInline aria-label={`${asset.name} app or website demo video`}>
+                Your browser does not support video playback.
+              </video>
             </div>}
           </div>
           <div className="digital-detail-copy">

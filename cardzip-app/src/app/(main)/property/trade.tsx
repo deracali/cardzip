@@ -10,6 +10,7 @@ Pressable,
   TextInput,
   TouchableOpacity,
   ScrollView,
+  type TextInputInstance,
   useWindowDimensions,
   Platform, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -37,10 +38,12 @@ export default function TradeCardsScreen() {
   const cardCarouselInterval = width * 0.58 + scale(12);
 
   // Slider State
-  const minVal = 10;
+  const minVal = 0;
   const maxVal = 500;
-  const [usdAmount, setUsdAmount] = useState<number>(200);
+  const [cardAmount, setCardAmount] = useState<number>(0);
   const [activeCardIndex, setActiveCardIndex] = useState<number>(0);
+  const [selectedRegion, setSelectedRegion] = useState('');
+  const [cardType, setCardType] = useState<'Physical card' | 'E-code / Digital'>('Physical card');
   const [cardPickerVisible, setCardPickerVisible] = useState(false);
   const [cardSearch, setCardSearch] = useState('');
   const [failedCardLogos, setFailedCardLogos] = useState<Set<string>>(() => new Set());
@@ -50,6 +53,7 @@ export default function TradeCardsScreen() {
   const [feedback, setFeedback] = useState<{ title: string; message: string; tone?: 'success' | 'error' | 'info' } | null>(null);
   const sliderViewRef = useRef<View>(null);
   const cardCarouselRef = useRef<ScrollView>(null);
+  const amountInputRef = useRef<TextInputInstance>(null);
   const [sliderWidth, setSliderWidth] = useState(0);
   const [sliderLeft, setSliderLeft] = useState(0);
   const selectedCard = catalog[activeCardIndex]
@@ -60,7 +64,7 @@ export default function TradeCardsScreen() {
       ? catalog.filter((card) => `${card.name} ${card.category}`.toLowerCase().includes(query))
       : catalog;
   }, [cardSearch, catalog]);
-  const selectedRate = selectedCard?.types[0];
+  const selectedRate = selectedCard?.types.find((rate) => rate.country === selectedRegion) ?? selectedCard?.types[0];
   const routeSelectionKey = `${params.cardId ?? ''}:${params.cardName ?? ''}`;
   const [appliedRouteSelectionKey, setAppliedRouteSelectionKey] = useState('');
   const requestedCardIndex = catalog.findIndex((card) => card.id === params.cardId || card.name === params.cardName);
@@ -72,6 +76,7 @@ export default function TradeCardsScreen() {
   if (requestedCardIndex >= 0 && routeSelectionKey !== appliedRouteSelectionKey) {
     setAppliedRouteSelectionKey(routeSelectionKey);
     setActiveCardIndex(requestedCardIndex);
+    setSelectedRegion(catalog[requestedCardIndex]?.types[0]?.country ?? '');
   }
 
   if (params.tradeSpeed !== lastTradeSpeedParam) {
@@ -97,18 +102,22 @@ export default function TradeCardsScreen() {
     }
   }, [cardCarouselInterval, catalog, params.cardId, params.cardName]);
 
-  const ratePerDollar = selectedRate?.rate ?? 0;
-  const calculatedNaira = usdAmount * ratePerDollar;
+  const ratePerUnit = selectedRate?.rate ?? 0;
+  const calculatedNaira = cardAmount * ratePerUnit;
+  const selectCard = (index: number) => {
+    setActiveCardIndex(index);
+    setSelectedRegion(catalog[index]?.types[0]?.country ?? '');
+  };
 
   // Calculate percentage filled for the gradient slider track
   const sliderPercentage = Math.min(
-    Math.max(((usdAmount - minVal) / (maxVal - minVal)) * 100, 0),
+    Math.max(((cardAmount - minVal) / (maxVal - minVal)) * 100, 0),
     100
   );
   const updateAmountFromPosition = useCallback((positionX: number) => {
     if (sliderWidth <= 0) return;
     const progress = Math.max(0, Math.min(1, positionX / sliderWidth));
-    setUsdAmount(Math.round(minVal + progress * (maxVal - minVal)));
+    setCardAmount(Math.round(minVal + progress * (maxVal - minVal)));
   }, [maxVal, minVal, sliderWidth]);
   const sliderResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -122,7 +131,7 @@ export default function TradeCardsScreen() {
       setFeedback({ title: 'Gift card unavailable', message: 'Select a gift card with an active rate first.', tone: 'error' });
       return;
     }
-    if (!Number.isFinite(usdAmount) || usdAmount <= 0) {
+    if (!Number.isFinite(cardAmount) || cardAmount <= 0) {
       setFeedback({ title: 'Invalid amount', message: 'Enter a card value greater than zero.', tone: 'error' });
       return;
     }
@@ -133,12 +142,13 @@ export default function TradeCardsScreen() {
 
     try {
       await dispatch(submitGiftCardTrade({
-        type: selectedCard.name,
-        amount: usdAmount,
+        type: `${selectedCard.name} · ${selectedRate.country} · ${cardType}`,
+        amount: cardAmount,
         currency: selectedRate.currency,
         token,
         catalogCardId: selectedCard.id,
         region: selectedRate.country,
+        cardType,
         ngnAmount: calculatedNaira,
         exchangeRate: selectedRate.rate,
         tradeSpeed,
@@ -312,7 +322,7 @@ export default function TradeCardsScreen() {
               showsHorizontalScrollIndicator={false}
               onScroll={(event) => {
                 const slide = Math.round(event.nativeEvent.contentOffset.x / cardCarouselInterval);
-                if (slide !== activeCardIndex && slide >= 0 && slide < catalog.length) setActiveCardIndex(slide);
+                if (slide !== activeCardIndex && slide >= 0 && slide < catalog.length) selectCard(slide);
               }}
               scrollEventThrottle={16}
               contentContainerStyle={{ gap: scale(12) }}
@@ -324,7 +334,7 @@ export default function TradeCardsScreen() {
                   accessibilityState={{ selected: index === activeCardIndex }}
                   activeOpacity={0.85}
                   onPress={() => {
-                    setActiveCardIndex(index);
+                    selectCard(index);
                     cardCarouselRef.current?.scrollTo({
                       x: index * cardCarouselInterval,
                       animated: true,
@@ -362,6 +372,59 @@ export default function TradeCardsScreen() {
           </View>
         )}
 
+        <View style={[styles.selectionCard, { padding: scale(15), borderRadius: scale(18), marginBottom: verticalScale(14) }]}>
+          <View style={styles.selectionHeader}>
+            <Feather name="map-pin" size={scale(16)} color="#087A4C" />
+            <Text style={[styles.selectionTitle, { fontSize: scale(14) }]}>Card region</Text>
+          </View>
+          {selectedCard?.types.length ? (
+            <View style={styles.selectionOptions}>
+              {selectedCard.types.map((rate) => {
+                const isSelected = selectedRate?.country === rate.country;
+                return (
+                  <TouchableOpacity
+                    key={`${rate.country}-${rate.currency}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => setSelectedRegion(rate.country)}
+                    style={[styles.selectionOption, isSelected && styles.selectionOptionSelected, { minHeight: scale(40), paddingHorizontal: scale(12) }]}
+                  >
+                    <Text style={[styles.selectionOptionText, { fontSize: scale(12) }, isSelected && styles.selectionOptionTextSelected]}>
+                      {rate.country} · {rate.currency}
+                    </Text>
+                    {isSelected && <Feather name="check" size={scale(14)} color="#087A4C" />}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : <Text style={[styles.selectionHint, { fontSize: scale(11) }]}>Choose a gift card with available regions.</Text>}
+
+          <View style={styles.selectionDivider} />
+          <View style={styles.selectionHeader}>
+            <Feather name="credit-card" size={scale(16)} color="#087A4C" />
+            <Text style={[styles.selectionTitle, { fontSize: scale(14) }]}>Card type</Text>
+          </View>
+          <View style={styles.selectionOptions}>
+            {(['Physical card', 'E-code / Digital'] as const).map((option) => {
+              const isSelected = cardType === option;
+              return (
+                <TouchableOpacity
+                  key={option}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => setCardType(option)}
+                  style={[styles.selectionOption, isSelected && styles.selectionOptionSelected, { minHeight: scale(40), paddingHorizontal: scale(12) }]}
+                >
+                  <Text style={[styles.selectionOptionText, { fontSize: scale(12) }, isSelected && styles.selectionOptionTextSelected]}>
+                    {option}
+                  </Text>
+                  {isSelected && <Feather name="check" size={scale(14)} color="#087A4C" />}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
         {/* Rate Calculator Section */}
         <View style={[styles.calculatorCard, { borderRadius: scale(20), padding: scale(16) }]}>
           <View style={styles.calcHeader}>
@@ -372,26 +435,37 @@ export default function TradeCardsScreen() {
           </View>
 
           {/* Amount Display / Input Box */}
-          <View style={[styles.amountInputBox, { height: scale(48), borderRadius: scale(12), marginVertical: verticalScale(14) }]}>
-            <Text style={[styles.inputLabel, { fontSize: scale(12) }]}>Card value (USD)</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Edit card value, currently ${cardAmount} ${selectedRate?.currency ?? 'selected currency'}`}
+            onPress={() => amountInputRef.current?.focus()}
+            style={[styles.amountInputBox, { minHeight: scale(64), borderRadius: scale(12), marginVertical: verticalScale(14) }]}
+          >
+            <View style={styles.amountInputCopy}>
+              <Text style={[styles.inputLabel, { fontSize: scale(12) }]}>Card value ({selectedRate?.currency ?? '—'})</Text>
+              <Text style={[styles.amountInputHint, { fontSize: scale(10) }]}>Tap here to enter an amount</Text>
+            </View>
             <View style={styles.currencyRow}>
-              <Text style={[styles.dollarSymbol, { fontSize: scale(18) }]}>$</Text>
+              <Text style={[styles.dollarSymbol, { fontSize: scale(12) }]}>{selectedRate?.currency ?? '—'}</Text>
               <TextInput
-                value={String(usdAmount)}
+                ref={amountInputRef}
+                accessibilityLabel={`Card value in ${selectedRate?.currency ?? 'selected currency'}`}
+                value={String(cardAmount)}
                 onChangeText={(val) => {
                   const parsed = parseInt(val.replace(/[^0-9]/g, ''), 10);
-                  setUsdAmount(isNaN(parsed) ? 0 : parsed);
+                  setCardAmount(isNaN(parsed) ? 0 : parsed);
                 }}
-                keyboardType="numeric"
+                keyboardType="number-pad"
+                selectTextOnFocus
                 style={[styles.numericInput, { fontSize: scale(18) }]}
               />
             </View>
-          </View>
+          </Pressable>
 
           {/* Range Labels */}
           <View style={styles.rangeLabelsRow}>
-            <Text style={[styles.rangeText, { fontSize: scale(11) }]}>${minVal}</Text>
-            <Text style={[styles.rangeText, { fontSize: scale(11) }]}>${maxVal}</Text>
+            <Text style={[styles.rangeText, { fontSize: scale(11) }]}>{selectedRate?.currency ?? '—'} {minVal}</Text>
+            <Text style={[styles.rangeText, { fontSize: scale(11) }]}>{selectedRate?.currency ?? '—'} {maxVal}</Text>
           </View>
 
           {/* Custom Responsive Gradient Slider */}
@@ -403,7 +477,7 @@ export default function TradeCardsScreen() {
               sliderViewRef.current?.measureInWindow((left) => setSliderLeft(left));
             }}
             accessibilityRole="adjustable"
-            accessibilityValue={{ min: minVal, max: maxVal, now: usdAmount }}
+            accessibilityValue={{ min: minVal, max: maxVal, now: cardAmount }}
             {...sliderResponder.panHandlers}
           >
             {/* Background Grey Track */}
@@ -560,7 +634,7 @@ export default function TradeCardsScreen() {
                     accessibilityState={{ selected: isSelected }}
                     activeOpacity={0.75}
                     onPress={() => {
-                      setActiveCardIndex(index);
+                      selectCard(index);
                       closeCardPicker();
                       cardCarouselRef.current?.scrollTo({
                         x: index * cardCarouselInterval,
@@ -801,6 +875,60 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     fontWeight: '600',
   },
+  selectionCard: {
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2EAE4',
+    elevation: 1,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+  },
+  selectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  selectionTitle: {
+    color: '#12201B',
+    fontWeight: '800',
+  },
+  selectionOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  selectionOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#D9E2DC',
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  selectionOptionSelected: {
+    borderColor: '#087A4C',
+    backgroundColor: '#EAF6EE',
+  },
+  selectionOptionText: {
+    color: '#52615A',
+    fontWeight: '700',
+  },
+  selectionOptionTextSelected: {
+    color: '#087A4C',
+  },
+  selectionHint: {
+    color: '#82918B',
+  },
+  selectionDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: '#E5EBE7',
+    marginVertical: 2,
+  },
   cardItem: {
     justifyContent: 'space-between',
     borderWidth: 1.5,
@@ -897,20 +1025,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: '#D9E2DC',
+  },
+  amountInputCopy: {
+    flex: 1,
+    gap: 4,
   },
   inputLabel: {
+    color: '#52615A',
+    fontWeight: '700',
+  },
+  amountInputHint: {
     color: '#82918B',
-    fontWeight: '600',
   },
   currencyRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 50,
+    minWidth: 104,
+    justifyContent: 'flex-end',
   },
   dollarSymbol: {
     fontWeight: '800',
     color: '#12201B',
   },
   numericInput: {
+    flex: 1,
+    minWidth: 66,
+    minHeight: 50,
+    paddingVertical: 0,
+    textAlign: 'right',
     fontWeight: '800',
     color: '#12201B',
     marginLeft: 2,

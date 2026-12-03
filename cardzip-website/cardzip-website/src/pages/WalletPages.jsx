@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowDownLeft,
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   X,
   XCircle,
   Banknote,
+  ChevronDown,
   Clock3,
   CreditCard,
   Download,
@@ -72,7 +73,7 @@ function HistoryTable({ rows, type = 'activity' }) {
         <tbody>{rows.map((item) => <tr key={item.reference}>
           <td className="order-num">{item.reference}</td>
           <td><span className="item-title">{item.bankName}</span><span className="item-sub">{item.accountName} · {item.accountNumber.slice(-4).padStart(item.accountNumber.length, '•')}</span></td>
-          <td className="date-txt">{item.date}</td><td className="price-txt">{formatNaira(item.amount)}</td>
+          <td className="date-txt wallet-history-date">{item.date}</td><td className="price-txt">{formatNaira(item.amount)}</td>
           <td><span className={`status-pill ${item.riskStatus === 'clear' ? item.status.toLowerCase() : 'failed'}`}>{item.riskStatus === 'clear' ? 'CLEAR TO WITHDRAW' : 'FAILED'} · {item.status.toUpperCase()}</span></td>
           <td className="withdrawal-history-details">
             {item.riskReason && <span className="withdrawal-history-reason"><strong>Wallet check:</strong> {item.riskReason}</span>}
@@ -91,7 +92,7 @@ function HistoryTable({ rows, type = 'activity' }) {
       <thead><tr><th>TRANSACTION</th><th>TYPE</th><th>DATE</th><th>AMOUNT</th><th>BALANCE</th><th>STATUS</th></tr></thead>
       <tbody>{rows.map((item) => <tr key={item.reference}>
         <td><span className="item-title">{item.title}</span><span className="item-sub">{item.reference}</span></td>
-        <td className="date-txt">{item.category}</td><td className="date-txt">{item.date}</td>
+        <td className="date-txt">{item.category}</td><td className="date-txt wallet-history-date">{item.date}</td>
         <td className={`price-txt wallet-amount ${item.direction}`}>{item.amount}</td><td className="price-txt">{item.balance}</td>
         <td><span className={`status-pill ${item.status.toLowerCase()}`}>{item.status}</span></td>
       </tr>)}</tbody>
@@ -107,6 +108,66 @@ function HistoryCard({ children, tabs, activeTab, onNavigate, actionLabel = 'Vie
       ))}</div><button type="button" className="wallet-text-link" onClick={() => onNavigate('/balance-history')}>{actionLabel}<ArrowRight size={14} /></button></div>
       {children}
     </section>
+  )
+}
+
+const walletHistoryDateRanges = [
+  { value: '30', label: 'Last 30 days' },
+  { value: '90', label: 'Last 90 days' },
+  { value: 'month', label: 'This month' },
+  { value: 'all', label: 'All time' },
+]
+
+function WalletHistoryDateRange({ type, value, onChange }) {
+  const [open, setOpen] = useState(false)
+  const menuRef = useRef(null)
+  const selectedRange = walletHistoryDateRanges.find((range) => range.value === value) || walletHistoryDateRanges[0]
+
+  useEffect(() => {
+    const closeOnOutsideClick = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) setOpen(false)
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [])
+
+  return (
+    <div className="wallet-history-range-control">
+      <span>Date range</span>
+      <div className="wallet-history-range-picker" ref={menuRef}>
+        <button
+          id={`wallet-history-range-${type}`}
+          type="button"
+          className="wallet-history-range-trigger"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <span>{selectedRange.label}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+        {open && <div className="wallet-history-range-menu" role="listbox" aria-label="Date range">
+          {walletHistoryDateRanges.map((range) => <button
+            type="button"
+            key={range.value}
+            role="option"
+            aria-selected={value === range.value}
+            className={`wallet-history-range-option${value === range.value ? ' selected' : ''}`}
+            onClick={() => {
+              onChange(range.value)
+              setOpen(false)
+            }}
+          >{range.label}</button>)}
+        </div>}
+      </div>
+    </div>
   )
 }
 
@@ -169,11 +230,7 @@ function RemoteHistory({ type }) {
   return (
     <>
       <div className="wallet-history-filters">
-        <label className="wallet-history-range-control" htmlFor={`wallet-history-range-${type}`}>
-          <span>Date range</span><select id={`wallet-history-range-${type}`} className="wallet-history-range-select" value={range} onChange={(event) => setRange(event.target.value)}>
-          <option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="month">This month</option><option value="all">All time</option>
-          </select>
-        </label>
+        <WalletHistoryDateRange type={type} value={range} onChange={setRange} />
         <span>{pageInfo.totalItems} records</span>
       </div>
       {error && <p className="wallet-notice error" role="alert">{error}</p>}

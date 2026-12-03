@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Bell, CheckCheck, Menu, Wallet, X } from 'lucide-react'
 import { getUserToken, userApi } from '../services/api'
@@ -8,6 +8,8 @@ import CardzipLoader from './CardzipLoader'
 
 export default function Header({ currentTab = 'home', routeKey, onSelectTab, onOpenDashboard, onOpenWallet, user, featureSettings }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const menuRef = useRef(null)
+  const menuToggleRef = useRef(null)
   const [walletBalance, setWalletBalance] = useState(null)
   const [walletError, setWalletError] = useState('')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -134,6 +136,17 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
     setIsMenuOpen(false)
   }
 
+  useEffect(() => {
+    if (!isMenuOpen) return undefined
+    const closeOnOutsidePointer = (event) => {
+      if (!(event.target instanceof Node)) return
+      if (menuRef.current?.contains(event.target) || menuToggleRef.current?.contains(event.target)) return
+      setIsMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+  }, [isMenuOpen])
+
   return (
     <header className={`cardzip-header ${isMenuOpen ? 'menu-open' : ''}`}>
       {/* Left: Brand Logo */}
@@ -153,7 +166,7 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
       </div>
 
       {/* Center: Navigation Links */}
-      <nav className={`header-nav ${isMenuOpen ? 'open' : ''}`} aria-label="Main navigation">
+      <nav ref={menuRef} className={`header-nav ${isMenuOpen ? 'open' : ''}`} aria-label="Main navigation">
         {navItems.map((item) => (
           <button
             key={item.id}
@@ -166,6 +179,7 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
         ))}
         {!getUserToken() && (
           <button
+            ref={menuToggleRef}
             type="button"
             className="nav-btn mobile-login-btn"
             onClick={() => selectTab('/login')}

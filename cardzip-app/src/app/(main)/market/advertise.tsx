@@ -5,8 +5,8 @@ import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
-import { fetchAdPlacementsApi, AdPlacement, createAdCampaignApi, fetchMyAdCampaignsApi, uploadAdCreativeApi } from '../../../services/api/advertisementApi';
-import { initializeBannerAdPaymentApi, verifyBannerAdPaymentApi } from '../../../services/api/paymentApi';
+import { fetchAdPlacementsApi, AdPlacement, createAdCampaignApi, createPushAdCampaignApi, fetchMyAdCampaignsApi, fetchMyPushAdCampaignsApi, fetchPushAdPricingApi, PushAdCampaign, uploadAdCreativeApi } from '../../../services/api/advertisementApi';
+import { initializeBannerAdPaymentApi, initializePushAdPaymentApi, verifyBannerAdPaymentApi, verifyPushAdPaymentApi } from '../../../services/api/paymentApi';
 import { isDefinitivePaystackFailure, openPaystackCheckout, verifyPaystackUntilSettled } from '../../../services/api/paystackFlow';
 import { useAppSelector } from '../../../store';
 import { formatNaira } from '../../../utils/currency';
@@ -18,6 +18,14 @@ export default function AdvertiseScreen() {
   const { token } = useAppSelector((state) => state.auth);
   const [placements, setPlacements] = useState<AdPlacement[]>([]);
   const [campaigns, setCampaigns] = useState<Awaited<ReturnType<typeof fetchMyAdCampaignsApi>>>([]);
+  const [pushCampaigns, setPushCampaigns] = useState<PushAdCampaign[]>([]);
+  const [pushAdFee, setPushAdFee] = useState(0);
+  const [campaignMode, setCampaignMode] = useState<'banner' | 'push'>('banner');
+  const [pushTitle, setPushTitle] = useState('');
+  const [pushBody, setPushBody] = useState('');
+  const [pushDestinationUrl, setPushDestinationUrl] = useState('');
+  const [pushRequestedDate, setPushRequestedDate] = useState('');
+  const [pushRequestedTime, setPushRequestedTime] = useState('');
   const [selectedKey, setSelectedKey] = useState('');
   const [months, setMonths] = useState<1 | 12>(1);
   const [title, setTitle] = useState('');
@@ -33,13 +41,15 @@ export default function AdvertiseScreen() {
   useEffect(() => {
     if (!token) return undefined;
     let active = true;
-    Promise.all([fetchAdPlacementsApi(), fetchMyAdCampaignsApi(token)])
-      .then(([available, existing]) => {
+    Promise.all([fetchAdPlacementsApi(), fetchMyAdCampaignsApi(token), fetchPushAdPricingApi(), fetchMyPushAdCampaignsApi(token)])
+      .then(([available, existing, pricing, pushCampaignList]) => {
         if (!active) return;
         const appPlacements = available.filter((item) => item.platform === 'app');
         setPlacements(appPlacements);
         setSelectedKey(appPlacements[0]?.key || '');
         setCampaigns(existing);
+        setPushAdFee(Number(pricing.fee) || 0);
+        setPushCampaigns(pushCampaignList);
       })
       .catch((requestError: unknown) => setError(requestError instanceof Error ? requestError.message : 'Could not load advertising options.'))
       .finally(() => { if (active) setLoading(false); });
@@ -103,6 +113,48 @@ export default function AdvertiseScreen() {
     }
   };
 
+  const submitPushCampaign = async () => {
+    if (!token || submitting) return;
+    const requestedSendAt = new Date(`${pushRequestedDate}T${pushRequestedTime}:00`);
+    if (!Number.isFinite(requestedSendAt.getTime()) || requestedSendAt <= new Date()) {
+      setError('Enter a valid future requested date and time.');
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    try {
+      const request = await createPushAdCampaignApi(token, {
+        title: pushTitle,
+        body: pushBody,
+        destinationUrl: pushDestinationUrl,
+        requestedSendAt: requestedSendAt.toISOString(),
+      });
+      const returnUrl = callbackUrl || Linking.createURL('payment/callback', { scheme: 'cardzip' });
+      const payment = await initializePushAdPaymentApi(token, request.campaignId, returnUrl);
+      await openPaystackCheckout(payment.authorizationUrl, returnUrl);
+      await verifyPaystackUntilSettled({
+        verify: () => verifyPushAdPaymentApi(token, payment.reference),
+        getStatus: (result) => result.status === 'completed' && result.pushAdCampaign ? 'completed' : 'pending',
+        failureMessage: 'Paystack did not complete this push advertisement payment.',
+        pendingMessage: 'Payment is still being confirmed. Check your push advertisements shortly.',
+      });
+      setPushCampaigns(await fetchMyPushAdCampaignsApi(token));
+      setPushTitle('');
+      setPushBody('');
+      setPushDestinationUrl('');
+      setPushRequestedDate('');
+      setPushRequestedTime('');
+      setError('Payment confirmed. Your push notification request is waiting for Cardzip review.');
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Could not complete this push advertisement payment.');
+      if (isDefinitivePaystackFailure(submitError)) {
+        try { setPushCampaigns(await fetchMyPushAdCampaignsApi(token)); } catch (refreshError) { console.error('Could not refresh push ad campaigns:', refreshError); }
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -111,6 +163,11 @@ export default function AdvertiseScreen() {
         {loading && token ? <ActivityIndicator color="#087A4C" /> : (
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>Create a campaign</Text>
+            <View style={styles.modeRow}>
+              <TouchableOpacity style={[styles.modeButton, campaignMode === 'banner' && styles.modeButtonSelected]} onPress={() => setCampaignMode('banner')}><Text style={styles.modeButtonText}>Banner ad</Text></TouchableOpacity>
+              <TouchableOpacity style={[styles.modeButton, campaignMode === 'push' && styles.modeButtonSelected]} onPress={() => setCampaignMode('push')}><Text style={styles.modeButtonText}>One-time push</Text></TouchableOpacity>
+            </View>
+            {campaignMode === 'banner' ? <>
             <Text style={styles.label}>App placement</Text>
             {placements.map((item) => <TouchableOpacity key={item.key} style={[styles.option, selectedKey === item.key && styles.optionSelected]} onPress={() => { setSelectedKey(item.key); setMonths(1); }}><Text style={styles.optionTitle}>{item.name}</Text><Text style={styles.optionHint}>{item.location}</Text><Text style={styles.placementStatus}>{item.active ? 'Placement open' : 'Setup in progress'}</Text></TouchableOpacity>)}
             {placement && <Text style={styles.nextDate}>Next available start: {new Date(placement.nextAvailableAt).toLocaleDateString()}</Text>}
@@ -130,6 +187,26 @@ export default function AdvertiseScreen() {
             <TouchableOpacity style={[styles.submitButton, (!placement?.active || !price || !imageUrl || title.trim().length < 3 || copy.trim().length < 8 || submitting) && styles.disabled]} disabled={!placement?.active || !price || !imageUrl || title.trim().length < 3 || copy.trim().length < 8 || submitting} onPress={() => void submitCampaign()}>
               {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Pay & submit for review</Text>}
             </TouchableOpacity>
+            </> : <>
+              <Text style={styles.label}>Notification title</Text>
+              <TextInput style={styles.input} value={pushTitle} onChangeText={setPushTitle} maxLength={80} placeholder="A short headline" />
+              <Text style={styles.label}>Notification message</Text>
+              <TextInput style={[styles.input, styles.multiline]} value={pushBody} onChangeText={setPushBody} maxLength={500} multiline placeholder="Write the message Cardzip users will receive." />
+              <Text style={styles.label}>Destination link (optional)</Text>
+              <TextInput style={styles.input} value={pushDestinationUrl} onChangeText={setPushDestinationUrl} autoCapitalize="none" keyboardType="url" placeholder="https://your-business.com" />
+              <Text style={styles.label}>Requested send date (YYYY-MM-DD)</Text>
+              <TextInput style={styles.input} value={pushRequestedDate} onChangeText={setPushRequestedDate} placeholder="2026-12-10" />
+              <Text style={styles.label}>Requested send time (24-hour, local)</Text>
+              <TextInput style={styles.input} value={pushRequestedTime} onChangeText={setPushRequestedTime} placeholder="09:30" />
+              <Text style={styles.setupNote}>Cardzip reviews your paid request and sets the final send time. Delivery is to all users with valid push devices; aggregate results appear below.</Text>
+              {pushAdFee > 0
+                ? <View style={styles.total}><Text style={styles.totalLabel}>One-time fee via Paystack</Text><Text style={styles.totalPrice}>{formatNaira(pushAdFee)}</Text></View>
+                : <Text style={styles.setupNote}>One-time push advertising is temporarily unavailable while Cardzip configures its fee.</Text>}
+              {!token || error ? <Text accessibilityRole="alert" style={styles.error}>{token ? error : 'Sign in to create and manage advertising campaigns.'}</Text> : null}
+              <TouchableOpacity style={[styles.submitButton, (pushAdFee < 1 || pushTitle.trim().length < 3 || pushBody.trim().length < 8 || !pushRequestedDate || !pushRequestedTime || submitting) && styles.disabled]} disabled={pushAdFee < 1 || pushTitle.trim().length < 3 || pushBody.trim().length < 8 || !pushRequestedDate || !pushRequestedTime || submitting} onPress={() => void submitPushCampaign()}>
+                {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Pay & submit for review</Text>}
+              </TouchableOpacity>
+            </>}
           </View>
         )}
         <View style={styles.campaigns}>
@@ -150,6 +227,21 @@ export default function AdvertiseScreen() {
           })}
           {campaigns.length === 0 && (!loading || !token) ? <Text style={styles.optionHint}>Your booked campaigns will appear here.</Text> : null}
         </View>
+        <View style={styles.campaigns}>
+          <Text style={styles.sectionTitle}>Your one-time push advertisements</Text>
+          {pushCampaigns.map((campaign) => (
+            <View key={campaign._id} style={styles.pushCampaignCard}>
+              <Text style={styles.campaignTitle}>{campaign.title}</Text>
+              <Text style={styles.optionHint}>{campaign.body}</Text>
+              <Text style={styles.status}>{campaign.status.replaceAll('_', ' ')}</Text>
+              <Text style={styles.optionHint}>Requested {new Date(campaign.requestedSendAt).toLocaleString()} · {formatNaira(campaign.amount)}</Text>
+              {campaign.scheduledAt ? <Text style={styles.optionHint}>Scheduled {new Date(campaign.scheduledAt).toLocaleString()}</Text> : null}
+              {campaign.sentAt ? <Text style={styles.performanceMetrics}>{campaign.accepted || 0} accepted by Expo · {campaign.failed || 0} failed · {campaign.devices || 0} unique devices</Text> : null}
+              {campaign.reviewNote ? <Text style={styles.error}>{campaign.reviewNote}</Text> : null}
+            </View>
+          ))}
+          {pushCampaigns.length === 0 && (!loading || !token) ? <Text style={styles.optionHint}>Paid requests, review decisions, schedules and delivery totals will appear here.</Text> : null}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -165,6 +257,10 @@ const styles = StyleSheet.create({
   title: { color: '#14251B', fontSize: 27, fontWeight: '800' },
   subtitle: { color: '#68766D', fontSize: 12, lineHeight: 18 },
   card: { gap: 11, padding: 16, borderRadius: 15, borderWidth: 1, borderColor: '#E1E9E3', backgroundColor: '#FFF' },
+  modeRow: { flexDirection: 'row', gap: 8 },
+  modeButton: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E0E8E2', borderRadius: 9, backgroundColor: '#FFF' },
+  modeButtonSelected: { borderColor: '#07804E', backgroundColor: '#F1FAF4' },
+  modeButtonText: { color: '#35493C', fontSize: 10, fontWeight: '800' },
   sectionTitle: { color: '#1C3024', fontSize: 16, fontWeight: '800' },
   label: { marginTop: 3, color: '#35493C', fontSize: 11, fontWeight: '800' },
   option: { padding: 11, borderWidth: 1, borderColor: '#E0E8E2', borderRadius: 10 },
@@ -190,6 +286,7 @@ const styles = StyleSheet.create({
   error: { color: '#B42318', fontSize: 11, lineHeight: 16 },
   campaigns: { gap: 11, padding: 16, borderRadius: 15, borderWidth: 1, borderColor: '#E1E9E3', backgroundColor: '#FFF' },
   campaignCard: { flexDirection: 'row', gap: 10, padding: 10, borderWidth: 1, borderColor: '#E8EEE9', borderRadius: 10 },
+  pushCampaignCard: { gap: 5, padding: 11, borderWidth: 1, borderColor: '#E8EEE9', borderRadius: 10 },
   campaignImage: { width: 65, height: 65, borderRadius: 7 },
   campaignCopy: { flex: 1, gap: 3 },
   campaignTitle: { color: '#1D3024', fontSize: 12, fontWeight: '800' },

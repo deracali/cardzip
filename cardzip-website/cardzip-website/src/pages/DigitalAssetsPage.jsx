@@ -14,6 +14,25 @@ const truncateDescription = (description) => {
   return text.length > DESCRIPTION_LIMIT ? `${text.slice(0, DESCRIPTION_LIMIT).trimEnd()}…` : text
 }
 
+const sortDigitalAssets = (assets, preferences) => {
+  const productScores = new Map(preferences.products.map(({ id, score }) => [id, score]))
+  const categoryScores = new Map(preferences.categories.map(({ name, score }) => [name.toLowerCase(), score]))
+  const getScore = (asset) => {
+    let score = (productScores.get(String(asset._id)) || 0) * 10
+    score += categoryScores.get(String(asset.category || '').toLowerCase()) || 0
+    const searchableText = [asset.name, asset.category, asset.description].join(' ').toLowerCase()
+    for (const preference of preferences.searches) {
+      if (searchableText.includes(preference.term.toLowerCase())) score += preference.score * 2
+    }
+    return score
+  }
+  return [...assets].sort((a, b) => (
+    Number(Boolean(b.isPromoted)) - Number(Boolean(a.isPromoted))
+    || getScore(b) - getScore(a)
+    || new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  ))
+}
+
 export default function DigitalAssetsPage({ onNavigate }) {
   const [productType, setProductType] = useState('all')
   const [searchInput, setSearchInput] = useState('')
@@ -50,9 +69,11 @@ export default function DigitalAssetsPage({ onNavigate }) {
           return pagination?.hasMore ?? (pagination?.page < pagination?.totalPages)
         })
         setAssets((current) => {
-          if (page === 1) return nextAssets
           const existingIds = new Set(current.map((asset) => String(asset._id)))
-          return [...current, ...nextAssets.filter((asset) => !existingIds.has(String(asset._id)))]
+          const mergedAssets = page === 1
+            ? nextAssets
+            : [...current, ...nextAssets.filter((asset) => !existingIds.has(String(asset._id)))]
+          return sortDigitalAssets(mergedAssets, preferences)
         })
         setHasMoreAssets(moreAvailable)
       })
@@ -125,7 +146,7 @@ export default function DigitalAssetsPage({ onNavigate }) {
                   }
                 }}
               >
-                <div className="digital-asset-card-image">{asset.image ? <img src={asset.image} alt="" loading="lazy" /> : <Icon size={32} />}{asset.isPromoted && <span className="digital-asset-promoted">PROMOTED</span>}</div>
+                <div className="digital-asset-card-image">{asset.image ? <img src={asset.image} alt="" loading="lazy" /> : <Icon size={32} />}{asset.isPromoted && <span className="digital-asset-promoted">TOP PRODUCT</span>}</div>
                 <div className="digital-asset-card-content">
                   <span className="digital-asset-type"><Icon size={13} /> {typeLabels[asset.productType] || 'Digital product'}</span>
                   <h2>{asset.name}</h2>

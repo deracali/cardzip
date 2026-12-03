@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
   LifeBuoy,
   Flag,
+  Bell,
   Menu,
   LogOut,
   X,
@@ -35,6 +36,7 @@ const navSections = [
     items: [
       { name: 'Overview', tab: 'Overview', icon: LayoutDashboard },
       { name: 'Users', tab: 'Users', icon: Users },
+      { name: 'Push Notifications', tab: 'Push Notifications', icon: Bell, administratorOnly: true },
       { name: 'KYC Reviews', tab: 'KYC Reviews', icon: ShieldCheck, requiredPermission: 'Users' },
       { name: 'Treasury', tab: 'Treasury', icon: Landmark },
       { name: 'Bill Payments', tab: 'Bill Payments', icon: Receipt },
@@ -70,6 +72,7 @@ const navSections = [
       { name: 'Add Money', tab: 'Add Money', icon: Receipt },
       { name: 'Withdrawal Requests', tab: 'Withdrawals', icon: Landmark, pendingType: 'withdrawals', requiredPermission: 'Withdrawals' },
       { name: 'Trade History', tab: 'Trade History', icon: History },
+      { name: 'Company Transactions', tab: 'Company Transactions', icon: CircleDollarSign },
       { name: 'Pending Gift Card Reviews', tab: 'Pending Gift Card Reviews', icon: FileText, pendingType: 'giftCards', requiredPermission: 'Pending Gift Card Reviews' },
       { name: 'Expenses', tab: 'Expenses', icon: CircleDollarSign },
       { name: 'Company Letterhead', tab: 'Company Letterhead', icon: FileText, administratorOnly: true },

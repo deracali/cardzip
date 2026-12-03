@@ -1,9 +1,15 @@
+import { initialServices, initialTechnicians } from '../../../backend/services/catalog-data.js'
+
 const sessionKey = 'polarflow-session'
 const usersKey = 'polarflow-users'
 const bookingsKey = 'polarflow-bookings'
 const membershipsKey = 'polarflow-memberships'
+const servicesKey = 'polarflow-services'
+const techniciansKey = 'polarflow-technicians'
 const adminInviteCode = 'POLARFLOW-LOCAL-ADMIN'
 const initialData = {
+  [servicesKey]: initialServices,
+  [techniciansKey]: initialTechnicians,
   [usersKey]: [
     { id: 'demo-client-001', name: 'Avery Morgan', email: 'avery@example.demo', phone: '512-555-0118', role: 'client', createdAt: '2026-10-12T15:00:00.000Z' },
     { id: 'demo-client-002', name: 'Jordan Ellis', email: 'jordan@example.demo', phone: '512-555-0142', role: 'client', createdAt: '2026-10-18T15:00:00.000Z' },
@@ -139,6 +145,51 @@ function requireUser(role) {
   return session.user
 }
 
+function requiredText(value, label, maxLength) {
+  const text = String(value || '').trim()
+  if (!text || text.length > maxLength) throw new Error(`${label} is required and must be ${maxLength} characters or fewer.`)
+  return text
+}
+
+function serviceValues(body, current) {
+  const id = current?.id || requiredText(body.id, 'Service ID', 60)
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) {
+    throw new Error('Service ID must use lowercase letters, numbers, and hyphens.')
+  }
+  if (id === 'maintenance-plan') throw new Error('The maintenance plan is managed through membership checkout.')
+  const price = Number(body.price ?? current?.price)
+  if (!Number.isSafeInteger(price) || price < 1 || price > 100000) {
+    throw new Error('Service price must be a whole number between 1 and 100000.')
+  }
+  if (body.active !== undefined && typeof body.active !== 'boolean') {
+    throw new Error('Service availability must be enabled or disabled.')
+  }
+  return {
+    id,
+    name: requiredText(body.name ?? current?.name, 'Service name', 100),
+    description: requiredText(body.description ?? current?.description, 'Service description', 1000),
+    price,
+    duration: requiredText(body.duration ?? current?.duration, 'Service duration', 60),
+    category: requiredText(body.category ?? current?.category, 'Service category', 60),
+    active: body.active ?? current?.active ?? true,
+  }
+}
+
+function technicianValues(body, current) {
+  if (body.active !== undefined && typeof body.active !== 'boolean') {
+    throw new Error('Technician availability must be enabled or disabled.')
+  }
+  return {
+    id: current?.id || createId('technician'),
+    name: requiredText(body.name ?? current?.name, 'Technician name', 100),
+    specialty: requiredText(body.specialty ?? current?.specialty, 'Specialty', 100),
+    experience: requiredText(body.experience ?? current?.experience, 'Experience', 60),
+    location: requiredText(body.location ?? current?.location, 'Location', 120),
+    bio: requiredText(body.bio ?? current?.bio, 'Biography', 500),
+    active: body.active ?? current?.active ?? true,
+  }
+}
+
 export const technicianApi = {
   getSession: getTechnicianSession,
   saveSession: saveTechnicianSession,
@@ -148,6 +199,10 @@ export const technicianApi = {
   login,
   signupClient: (body) => signup(body, 'client'),
   signupAdmin: (body) => signup(body, 'admin'),
+  catalog: async () => ({
+    services: readList(servicesKey).filter((service) => service.active),
+    technicians: readList(techniciansKey).filter((technician) => technician.active),
+  }),
   createBooking: async (body) => {
     const session = getTechnicianSession()
     const email = String(body.email || '').trim().toLowerCase()
@@ -203,6 +258,8 @@ export const technicianApi = {
       bookings,
       memberships,
       customers: users.filter((user) => user.role === 'client').map(publicUser),
+      services: readList(servicesKey),
+      technicians: readList(techniciansKey),
     }
   },
   updateBooking: async (id, status) => {
@@ -219,5 +276,43 @@ export const technicianApi = {
     if (!updated) throw new Error('Service request not found.')
     writeList(bookingsKey, bookings)
     return { booking: updated }
+  },
+  createService: async (body) => {
+    requireUser('admin')
+    const service = serviceValues(body)
+    const services = readList(servicesKey)
+    if (services.some((item) => item.id === service.id)) throw new Error('A service with that ID already exists.')
+    writeList(servicesKey, [...services, service])
+    return { service }
+  },
+  updateService: async (id, body) => {
+    requireUser('admin')
+    let updated
+    const services = readList(servicesKey).map((service) => {
+      if (service.id !== id) return service
+      updated = { ...service, ...serviceValues(body, service), updatedAt: new Date().toISOString() }
+      return updated
+    })
+    if (!updated) throw new Error('Service not found.')
+    writeList(servicesKey, services)
+    return { service: updated }
+  },
+  createTechnician: async (body) => {
+    requireUser('admin')
+    const technician = technicianValues(body)
+    writeList(techniciansKey, [...readList(techniciansKey), technician])
+    return { technician }
+  },
+  updateTechnician: async (id, body) => {
+    requireUser('admin')
+    let updated
+    const technicians = readList(techniciansKey).map((technician) => {
+      if (technician.id !== id) return technician
+      updated = { ...technician, ...technicianValues(body, technician), updatedAt: new Date().toISOString() }
+      return updated
+    })
+    if (!updated) throw new Error('Technician not found.')
+    writeList(techniciansKey, technicians)
+    return { technician: updated }
   },
 }

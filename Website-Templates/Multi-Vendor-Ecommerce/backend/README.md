@@ -17,8 +17,8 @@ The API listens on `http://localhost:5500` by default. `MONGODB_URI` is required
 
 ## Roles and routes
 
-- Public: `GET /api/health`, `/api/products`, `/api/shops`; signup accepts customer or seller accounts only.
-- Customer: `/api/client/*`; customers can start provider checkout and access only their own dashboard/orders.
+- Public: `GET /api/health`, `/api/products`, `/api/products/:productId/reviews`, and `/api/shops`; product responses include rating summaries only when reviews exist.
+- Customer: `/api/client/*`; customers can start provider checkout, access only their own dashboard/orders, and submit one review per product after a paid order is delivered.
 - Seller: `/api/vendor/*`; seller applications start pending and must be approved before product management is enabled.
 - Administrator: `/api/admin/*`; an administrator is bootstrapped from environment credentials, never from public signup.
 

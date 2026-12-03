@@ -1,5 +1,5 @@
-import PortalDashboard from "../../../components/PortalDashboard";
+import VendorPortal from "../../../components/VendorPortal";
 
 export default function VendorDashboardPage() {
-  return <PortalDashboard role="vendor" />;
+  return <VendorPortal view="overview" />;
 }

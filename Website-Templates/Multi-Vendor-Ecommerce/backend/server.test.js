@@ -14,6 +14,7 @@ let adminToken;
 let clientToken;
 let vendorToken;
 let vendorId;
+let vendorProductId;
 let paystackTransaction;
 let stripeSession;
 let stripeSessionCount = 0;
@@ -128,12 +129,25 @@ test("admin bootstrap and role-protected portals work", async () => {
 
   const vendorSignup = await api("/auth/signup", {
     method: "POST",
-    body: { name: "Jordan Seller", email: "jordan@markethub.test", password: "safe-password-123", role: "vendor" },
+    body: {
+      name: "Jordan Seller",
+      email: "jordan@markethub.test",
+      password: "safe-password-123",
+      role: "vendor",
+      application: {
+        shopName: "Jordan's Workshop",
+        category: "Home & Living",
+        location: "Austin, United States",
+        story: "Handmade home goods, crafted in small batches with care.",
+        website: "https://jordan-workshop.example",
+      },
+    },
   });
   assert.equal(vendorSignup.response.status, 201);
   vendorToken = vendorSignup.data.token;
   vendorId = vendorSignup.data.user.id;
   assert.equal(vendorSignup.data.user.vendorStatus, "pending");
+  assert.equal(vendorSignup.data.user.application.shopName, "Jordan's Workshop");
 
   assert.equal((await api("/admin/dashboard", { token: clientToken })).response.status, 403);
   assert.equal((await api("/client/dashboard", { token: vendorToken })).response.status, 403);
@@ -154,6 +168,22 @@ test("admin bootstrap and role-protected portals work", async () => {
   });
   assert.equal(product.response.status, 201);
   assert.equal(product.data.product.vendorId, vendorId);
+  vendorProductId = product.data.product.id;
+  assert.equal(product.data.product.rating, undefined);
+  assert.equal(product.data.product.reviewCount, undefined);
+
+  await store.update((state) => {
+    const legacyDemoProduct = state.products.find((item) => item.id === "headphones");
+    delete legacyDemoProduct.rating;
+    delete legacyDemoProduct.reviewCount;
+  });
+  const publicProductsWithRatings = await api("/products");
+  const demoHeadphones = publicProductsWithRatings.data.products.find((item) => item.id === "headphones");
+  assert.equal(demoHeadphones.rating, 4.8);
+  assert.equal(demoHeadphones.reviewCount, 2341);
+  const newListing = publicProductsWithRatings.data.products.find((item) => item.id === product.data.product.id);
+  assert.equal(newListing.rating, undefined);
+  assert.equal(newListing.reviewCount, undefined);
 
   const order = await api("/client/orders", {
     method: "POST",
@@ -179,6 +209,36 @@ test("admin bootstrap and role-protected portals work", async () => {
   assert.equal(order.data.order.paymentStatus, "Not processed");
   assert.equal(order.data.order.items[0].unitPrice, 49.99);
 
+  const prematureReview = await api(`/client/products/${vendorProductId}/reviews`, {
+    method: "POST",
+    token: clientToken,
+    body: { rating: 5, comment: "A useful handmade product." },
+  });
+  assert.equal(prematureReview.response.status, 403);
+  await store.update((state) => {
+    const savedOrder = state.orders.find((item) => item.id === order.data.order.id);
+    savedOrder.paymentStatus = "Paid";
+    savedOrder.status = "Delivered";
+  });
+  const reviewEligibility = await api(`/client/products/${vendorProductId}/review-eligibility`, { token: clientToken });
+  assert.equal(reviewEligibility.data.canReview, true);
+  const submittedReview = await api(`/client/products/${vendorProductId}/reviews`, {
+    method: "POST",
+    token: clientToken,
+    body: { rating: 4, comment: "A useful handmade product." },
+  });
+  assert.equal(submittedReview.response.status, 201);
+  const duplicateReview = await api(`/client/products/${vendorProductId}/reviews`, {
+    method: "POST",
+    token: clientToken,
+    body: { rating: 5, comment: "I am trying to review twice." },
+  });
+  assert.equal(duplicateReview.response.status, 409);
+  const savedReviews = await api(`/products/${vendorProductId}/reviews`);
+  assert.equal(savedReviews.data.rating, 4);
+  assert.equal(savedReviews.data.reviewCount, 1);
+  assert.equal(savedReviews.data.reviews[0].reviewerName, "Casey Buyer");
+
   const clientDashboard = await api("/client/dashboard", { token: clientToken });
   assert.equal(clientDashboard.response.status, 200);
   assert.equal(clientDashboard.data.orders.length, 1);
@@ -195,6 +255,40 @@ test("admin bootstrap and role-protected portals work", async () => {
   assert.equal(adminDashboard.data.metrics.customers, 1);
   assert.equal(adminDashboard.data.metrics.vendors, 1);
   assert.equal(adminDashboard.data.metrics.orders, 1);
+  assert.ok(adminDashboard.data.users.some((user) => user.role === "client"));
+  assert.ok(adminDashboard.data.users.every((user) => !("passwordHash" in user) && !("password" in user)));
+  assert.equal(adminDashboard.data.vendors.find((user) => user.id === vendorId).application.shopName, "Jordan's Workshop");
+
+  const suspendAdmin = await api(`/admin/users/${adminDashboard.data.user.id}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "suspended" },
+  });
+  assert.equal(suspendAdmin.response.status, 404);
+  const suspendedVendor = await api(`/admin/users/${vendorId}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "suspended" },
+  });
+  assert.equal(suspendedVendor.response.status, 200);
+  assert.equal(suspendedVendor.data.user.accountStatus, "suspended");
+  assert.equal((await api("/vendor/dashboard", { token: vendorToken })).response.status, 403);
+  assert.equal((await api("/auth/login", {
+    method: "POST",
+    body: { email: "jordan@markethub.test", password: "safe-password-123" },
+  })).response.status, 403);
+  const publicProducts = await api("/products");
+  assert.ok(!publicProducts.data.products.some((item) => item.vendorId === vendorId));
+  assert.ok(!(await api("/shops")).data.shops.some((item) => item.id === vendorId));
+
+  const reactivatedVendor = await api(`/admin/users/${vendorId}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "active" },
+  });
+  assert.equal(reactivatedVendor.response.status, 200);
+  assert.equal(reactivatedVendor.data.user.accountStatus, "active");
+  assert.equal((await api("/vendor/dashboard", { token: vendorToken })).response.status, 200);
 });
 
 test("clients cannot read another customer's order", async () => {
@@ -206,6 +300,15 @@ test("clients cannot read another customer's order", async () => {
   const orderNumber = firstDashboard.data.orders[0].orderNumber;
   const denied = await api(`/client/orders/${orderNumber}`, { token: secondSignup.data.token });
   assert.equal(denied.response.status, 404);
+  const reviewEligibility = await api(`/client/products/${vendorProductId}/review-eligibility`, { token: secondSignup.data.token });
+  assert.equal(reviewEligibility.response.status, 200);
+  assert.equal(reviewEligibility.data.canReview, false);
+  const unauthorizedReview = await api(`/client/products/${vendorProductId}/reviews`, {
+    method: "POST",
+    token: secondSignup.data.token,
+    body: { rating: 5, comment: "I did not buy this product." },
+  });
+  assert.equal(unauthorizedReview.response.status, 403);
 });
 
 test("customer checkout verifies Paystack and Stripe payments server-side", async () => {

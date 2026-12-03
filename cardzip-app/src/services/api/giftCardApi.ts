@@ -140,6 +140,7 @@ export const createGiftCardTradeApi = async (payload: CreateGiftCardTradePayload
 	formData.append('currency', payload.currency);
 	if (payload.catalogCardId) formData.append('catalogCardId', payload.catalogCardId);
 	if (payload.region) formData.append('region', payload.region);
+	if (payload.cardType) formData.append('cardType', payload.cardType);
 	if (payload.ngnAmount !== undefined) formData.append('ngnAmount', String(payload.ngnAmount));
 	if (payload.exchangeRate !== undefined) formData.append('exchangeRate', String(payload.exchangeRate));
 	if (payload.tradeSpeed) formData.append('tradeSpeed', payload.tradeSpeed);

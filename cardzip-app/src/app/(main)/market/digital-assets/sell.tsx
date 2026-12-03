@@ -13,6 +13,7 @@ import {
   SellerDigitalAssetSubmission,
   uploadSellerDigitalAssetDocumentApi,
   uploadSellerDigitalAssetImageApi,
+  uploadSellerDigitalAssetPreviewVideoApi,
   uploadSellerDigitalAssetSourceCodeApi,
 } from '../../../../services/api/storeApi';
 import MarketBottomTab from '../bottomtab/bottomtab';
@@ -22,7 +23,13 @@ const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 const MAX_BUYER_DOCUMENTS = 10;
 const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024;
 const MAX_SOURCE_CODE_ARCHIVE_SIZE = 100 * 1024 * 1024;
+const MAX_PREVIEW_VIDEO_SIZE = 100 * 1024 * 1024;
 const MAX_TEMPLATE_SOURCE_CODE_PARTS = 10;
+const PREVIEW_VIDEO_TYPES: Record<string, string> = {
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+};
 type ListingType = 'website' | 'app' | 'ios_app' | 'full_stack' | 'admin';
 const listingTypes: { key: ListingType; label: string }[] = [
   { key: 'website', label: 'Website' },
@@ -50,6 +57,7 @@ export default function SellDigitalAssetScreen() {
   const [usePrice, setUsePrice] = useState('');
   const [templatePrice, setTemplatePrice] = useState('');
   const [photos, setPhotos] = useState<ImagePicker.ImagePickerAsset[]>([]);
+  const [previewVideo, setPreviewVideo] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
   const [sourceCode, setSourceCode] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
   const [templateSourceCode, setTemplateSourceCode] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
   const [templateSourceCodeParts, setTemplateSourceCodeParts] = useState<DocumentPicker.DocumentPickerAsset[]>([]);
@@ -94,6 +102,27 @@ export default function SellDigitalAssetScreen() {
       return;
     }
     setPhotos((current) => [...current, ...result.assets].slice(0, MAX_SCREENSHOTS));
+    setError('');
+  };
+
+  const selectPreviewVideo = async () => {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ['video/mp4', 'video/webm', 'video/quicktime'],
+      copyToCacheDirectory: true,
+    });
+    if (result.canceled) return;
+    const selected = result.assets[0];
+    const extension = selected.name.split('.').pop()?.toLowerCase() || '';
+    const mimeType = PREVIEW_VIDEO_TYPES[extension];
+    if (!mimeType) {
+      setError('Choose an MP4, WebM, or MOV demo video.');
+      return;
+    }
+    if (selected.size !== undefined && selected.size > MAX_PREVIEW_VIDEO_SIZE) {
+      setError('Demo videos must be 100 MB or smaller.');
+      return;
+    }
+    setPreviewVideo({ ...selected, mimeType });
     setError('');
   };
 
@@ -200,6 +229,15 @@ export default function SellDigitalAssetScreen() {
           mimeType: photos[index].mimeType,
         }));
       }
+      let previewVideoUrl = '';
+      if (previewVideo) {
+        setProgress('Uploading app or website demo video…');
+        previewVideoUrl = await uploadSellerDigitalAssetPreviewVideoApi(token, {
+          uri: previewVideo.uri,
+          name: previewVideo.name,
+          mimeType: previewVideo.mimeType,
+        });
+      }
       const uploadArchive = async (
         file: DocumentPicker.DocumentPickerAsset | null,
         label: string,
@@ -261,6 +299,7 @@ export default function SellDigitalAssetScreen() {
             ? { apkUrl: url.trim() }
             : { iosAppUrl: url.trim() }),
         screenshots,
+        previewVideoUrl,
       });
       setName('');
       setCategory('');
@@ -270,6 +309,7 @@ export default function SellDigitalAssetScreen() {
       setUsePrice('');
       setTemplatePrice('');
       setPhotos([]);
+      setPreviewVideo(null);
       setSourceCode(null);
       setTemplateSourceCode(null);
       setTemplateSourceCodeParts([]);
@@ -325,6 +365,9 @@ export default function SellDigitalAssetScreen() {
           <TouchableOpacity style={styles.uploadButton} disabled={saving} onPress={() => void selectPhotos()}><Feather name="image" size={17} color="#087A4C" /><Text style={styles.uploadText}>Choose screenshots ({photos.length}/20)</Text></TouchableOpacity>
           <Text style={styles.helper}>Add 10–20 screenshots. Buyers can see the gallery only after they pay. Each image must be 8 MB or smaller.</Text>
           <View style={styles.photoGrid}>{photos.map((photo, index) => <Image key={`${photo.uri}-${index}`} source={{ uri: photo.uri }} style={styles.photo} />)}</View>
+          <TouchableOpacity style={styles.uploadButton} disabled={saving} onPress={() => void selectPreviewVideo()}><Feather name="video" size={17} color="#087A4C" /><Text style={styles.uploadText}>{previewVideo?.name || 'Choose demo video (optional)'}</Text></TouchableOpacity>
+          <Text style={styles.helper}>Customers can preview this video after approval. MP4, WebM, or MOV · 100 MB maximum.</Text>
+          {previewVideo ? <TouchableOpacity style={styles.removeVideoButton} disabled={saving} onPress={() => setPreviewVideo(null)}><Feather name="x" size={14} color="#9D3434" /><Text style={styles.removeVideoText}>Remove selected video</Text></TouchableOpacity> : null}
           {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
           {progress ? <Text style={styles.progress}>{progress}</Text> : null}
           <TouchableOpacity style={[styles.submitButton, saving && styles.disabledButton]} disabled={saving} onPress={() => void submit()}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <><Text style={styles.submitText}>Submit for review</Text><Feather name="arrow-right" size={16} color="#FFFFFF" /></>}</TouchableOpacity>
@@ -361,6 +404,8 @@ const styles = StyleSheet.create({
   estimate: { color: '#087A4C', fontSize: 10, fontWeight: '700' },
   uploadButton: { minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8, borderRadius: 9, borderWidth: 1, borderColor: '#BBD7C8', backgroundColor: '#F3FAF6' },
   uploadText: { color: '#087A4C', fontSize: 11, fontWeight: '800' },
+  removeVideoButton: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 10, borderWidth: 1, borderColor: '#F1C9CD', borderRadius: 8, backgroundColor: '#FFF8F8' },
+  removeVideoText: { color: '#9D3434', fontSize: 10, fontWeight: '700' },
   helper: { color: '#6B7A81', fontSize: 9, lineHeight: 14 },
   photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginVertical: 5 },
   photo: { width: '23%', height: 70, borderRadius: 7, backgroundColor: '#E7EFEB' },

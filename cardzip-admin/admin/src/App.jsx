@@ -2,34 +2,35 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import Sidebar from './components/Sidebar'
 import Header from './components/Header'
 
-// Page Imports from your pages directory
-import Overview from './pages/Overview'
-import UsersPage from './pages/UsersPage.jsx' // Note: matches filename in image
-import UserDetailsPage from './pages/UserDetailsPage'
-import TreasuryPage from './pages/TreasuryPage'
-import AdminWalletPage from './pages/AdminWalletPage'
-import AddMoneyPage from './pages/AddMoneyPage'
-import WithdrawalsPage from './pages/WithdrawalsApiPage'
-import BillPaymentsPage from './pages/BillPaymentsPage'
-import EsimPage from './pages/EsimPage'
-import EcommerceOrderDetailsPage from './pages/EcommerceOrderDetailsPage'
-import GiftCardsPage from './pages/GiftCardsPage'
-import PendingGiftCardsPage from './pages/PendingGiftCardsPage'
-import StaffPage from './pages/StaffManagementPage'
-import AdminManagementPage from './pages/AdminManagementPage'
-import ProfilePage from './pages/ProfilePage'
-import TradeHistoryPage from './pages/TradeHistoryPage'
-import Login from './pages/Login'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import MyTasksPage from './pages/MyTasksPage'
-import MyAttendancePage from './pages/MyAttendancePage'
-import ExpensesPage from './pages/ExpensesPage'
-import LetterheadPage from './pages/LetterheadPage'
-import ServiceVisibilityPage from './pages/ServiceVisibilityPage'
-import KycReviewsPage from './pages/KycReviewsPage'
-import WhatsAppInboxPage from './pages/WhatsAppInboxPage'
-import SupportInboxPage from './pages/SupportInboxPage'
-import MarketplaceReportsPage from './pages/MarketplaceReportsPage'
+const Overview = lazy(() => import('./pages/Overview'))
+const UsersPage = lazy(() => import('./pages/UsersPage.jsx'))
+const UserDetailsPage = lazy(() => import('./pages/UserDetailsPage'))
+const TreasuryPage = lazy(() => import('./pages/TreasuryPage'))
+const AdminWalletPage = lazy(() => import('./pages/AdminWalletPage'))
+const AddMoneyPage = lazy(() => import('./pages/AddMoneyPage'))
+const WithdrawalsPage = lazy(() => import('./pages/WithdrawalsApiPage'))
+const BillPaymentsPage = lazy(() => import('./pages/BillPaymentsPage'))
+const EsimPage = lazy(() => import('./pages/EsimPage'))
+const EcommerceOrderDetailsPage = lazy(() => import('./pages/EcommerceOrderDetailsPage'))
+const GiftCardsPage = lazy(() => import('./pages/GiftCardsPage'))
+const PendingGiftCardsPage = lazy(() => import('./pages/PendingGiftCardsPage'))
+const StaffPage = lazy(() => import('./pages/StaffManagementPage'))
+const AdminManagementPage = lazy(() => import('./pages/AdminManagementPage'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const TradeHistoryPage = lazy(() => import('./pages/TradeHistoryPage'))
+const CompanyTransactionsPage = lazy(() => import('./pages/CompanyTransactionsPage'))
+const Login = lazy(() => import('./pages/Login'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
+const MyTasksPage = lazy(() => import('./pages/MyTasksPage'))
+const MyAttendancePage = lazy(() => import('./pages/MyAttendancePage'))
+const ExpensesPage = lazy(() => import('./pages/ExpensesPage'))
+const LetterheadPage = lazy(() => import('./pages/LetterheadPage'))
+const ServiceVisibilityPage = lazy(() => import('./pages/ServiceVisibilityPage'))
+const PushNotificationsPage = lazy(() => import('./pages/PushNotificationsPage'))
+const KycReviewsPage = lazy(() => import('./pages/KycReviewsPage'))
+const WhatsAppInboxPage = lazy(() => import('./pages/WhatsAppInboxPage'))
+const SupportInboxPage = lazy(() => import('./pages/SupportInboxPage'))
+const MarketplaceReportsPage = lazy(() => import('./pages/MarketplaceReportsPage'))
 import CardzipLoader from './components/CardzipLoader'
 import { adminApi, getAdminToken, setAdminToken } from './services/api'
 
@@ -154,6 +155,8 @@ function App() {
         return <WithdrawalsPage />
       case 'Trade History':
         return <TradeHistoryPage />
+      case 'Company Transactions':
+        return <CompanyTransactionsPage />
       case 'Bill Payments':
         return <BillPaymentsPage />
       case 'Virtual Numbers':
@@ -208,6 +211,10 @@ function App() {
         return <LetterheadPage />
       case 'Service Visibility':
         return <ServiceVisibilityPage />
+      case 'Push Notifications':
+        return admin.role === 'staff'
+          ? <div className="section-card"><h2>Access restricted</h2><p>Only an administrator can send push notifications to users.</p></div>
+          : <PushNotificationsPage />
       case 'Profile':
         return <ProfilePage admin={admin} />
       default:
@@ -222,9 +229,9 @@ function App() {
   if (sessionLoading) return <div className="login-wrapper"><CardzipLoader label="Checking your admin session…" /></div>
   if (!admin) {
     if (showForgotPassword) {
-      return <ForgotPasswordPage onBack={() => setShowForgotPassword(false)} />
+      return <Suspense fallback={<div className="login-wrapper"><CardzipLoader label="Loading password recovery…" /></div>}><ForgotPasswordPage onBack={() => setShowForgotPassword(false)} /></Suspense>
     }
-    return <Login onLogin={handleLogin} onForgotPassword={() => setShowForgotPassword(true)} />
+    return <Suspense fallback={<div className="login-wrapper"><CardzipLoader label="Loading admin sign in…" /></div>}><Login onLogin={handleLogin} onForgotPassword={() => setShowForgotPassword(true)} /></Suspense>
   }
 
   // 2. Show main dashboard when authenticated
@@ -257,7 +264,7 @@ function App() {
         />
         <main className="dashboard-content">
           {admin.role !== 'staff' || admin.visiblePages?.includes(activeTab) || (['Staff', 'Staff Tasks', 'Staff Attendance'].includes(activeTab) && admin.visiblePages?.includes('Staff')) || (activeTab === 'KYC Reviews' && admin.visiblePages?.includes('Users')) || (activeTab === 'User Details' && admin.visiblePages?.includes('Users')) || activeTab === 'My Tasks' || (activeTab === 'Order Details' && Boolean(selectedStoreOrder))
-            ? renderPage()
+            ? <Suspense fallback={<CardzipLoader label="Loading admin page…" />}>{renderPage()}</Suspense>
             : <div className="section-card"><h2>Access restricted</h2><p>Your administrator has not assigned this page to your staff account.</p></div>}
         </main>
       </div>

@@ -29,6 +29,7 @@ export interface StoreProduct {
   isSold?: boolean;
   image?: string;
   images?: string[];
+  previewVideoUrl?: string;
   colors?: string[];
   stock?: number;
   tags?: string[];

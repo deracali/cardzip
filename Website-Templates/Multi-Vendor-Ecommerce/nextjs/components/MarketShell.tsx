@@ -34,14 +34,14 @@ export default function MarketShell({ children }: { children: ReactNode }) {
       <div className="market-header-actions">
         <Link className="market-account-link" href={accountHref}>{user ? user.name : "Sign in"}</Link>
         {user ? <button type="button" onClick={signOut}>Sign out</button> : <Link href="/signup">Create account</Link>}
-        <Link href="/admin/login">Admin</Link>
+        <Link href="/admin">Admin</Link>
       </div>
     </header>
     {children}
     <footer className="market-footer">
       <Link className="market-brand" href="/">Market<span>Hub</span></Link>
-      <span>Independent shops, thoughtful finds. Order requests only; payments are not processed.</span>
-      <Link href="/admin/login">Administrator sign in</Link>
+      <span>Independent shops, thoughtful finds. Secure checkout is handled by configured payment providers.</span>
+      <Link href="/admin">Administrator dashboard</Link>
     </footer>
   </div>;
 }

@@ -137,6 +137,7 @@ export interface CreateSellerDigitalAssetPayload {
   websiteUrl?: string;
   apkUrl?: string;
   iosAppUrl?: string;
+  previewVideoUrl?: string;
   screenshots: string[];
 }
 
@@ -164,6 +165,24 @@ export const uploadSellerDigitalAssetImageApi = async (
     type,
   } as never);
   const result = await request<{ url: string }>('/api/store/digital-assets/images', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body,
+  });
+  return result.url;
+};
+
+export const uploadSellerDigitalAssetPreviewVideoApi = async (
+  token: string,
+  video: { uri: string; name: string; mimeType?: string | null },
+): Promise<string> => {
+  const body = new FormData();
+  body.append('video', {
+    uri: video.uri,
+    name: video.name,
+    type: video.mimeType || 'video/mp4',
+  } as never);
+  const result = await request<{ url: string }>('/api/store/digital-assets/videos', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     body,

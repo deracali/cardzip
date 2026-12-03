@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { marketplaceApi, type MarketProduct } from "../lib/marketplaceApi";
+import ProductRating from "./ProductRating";
 
 export default function Storefront({ all = false }: { all?: boolean }) {
   const [products, setProducts] = useState<MarketProduct[]>([]);
@@ -33,7 +34,7 @@ export default function Storefront({ all = false }: { all?: boolean }) {
       {!loading && !error && !visibleProducts.length && <p className="market-state">No active listings yet. Check back soon.</p>}
       <div className="market-product-grid">{visibleProducts.map((product) => <Link className="market-product-card" href={`/products/${encodeURIComponent(product.slug)}`} key={product.id}>
         <div className="market-product-image">{product.image ? <img src={product.image} alt="" /> : <span aria-hidden="true">MH</span>}</div>
-        <div className="market-product-info"><span>{product.category} · {product.seller}</span><strong>{product.name}</strong><b>${Number(product.price).toFixed(2)}</b></div>
+        <div className="market-product-info"><span>{product.category} · {product.seller}</span><strong>{product.name}</strong><ProductRating rating={product.rating} reviewCount={product.reviewCount} /><b>${Number(product.price).toFixed(2)}</b></div>
       </Link>)}</div>
     </section>
   </main>;

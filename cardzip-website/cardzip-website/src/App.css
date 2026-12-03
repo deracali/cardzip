@@ -389,6 +389,7 @@ body *:not(code):not(pre) {
 .gift-card-payout-estimate span { color: #64748b; font-size: 11px; }
 .gift-card-payout-estimate strong { color: #047857; font-size: 22px; }
 .gift-card-payout-estimate small { color: #64748b; font-size: 10px; line-height: 1.4; }
+.mobile-gift-card-payout-estimate { display: none; }
 
 .brand-name {
   font-size: 12px;
@@ -1742,6 +1743,13 @@ textarea:focus {
   font-weight: 650;
 }
 
+.wallet-history-range-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+}
+
 .wallet-history-range-control > span {
   color: #64748b;
   font-size: 11px;
@@ -1749,11 +1757,19 @@ textarea:focus {
   white-space: nowrap;
 }
 
-.wallet-history-filters .wallet-history-range-select {
-  min-height: 36px;
+.wallet-history-range-picker {
+  position: relative;
   min-width: 156px;
-  appearance: none;
-  padding: 0 32px 0 12px;
+}
+
+.wallet-history-range-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
   border: 1px solid #cbd5e1;
   border-radius: 9px;
   color: #334155;
@@ -1761,13 +1777,45 @@ textarea:focus {
   font: inherit;
   font-weight: 650;
   cursor: pointer;
-  background-image: linear-gradient(45deg, transparent 50%, #64748b 50%), linear-gradient(135deg, #64748b 50%, transparent 50%);
-  background-position: calc(100% - 17px) 50%, calc(100% - 11px) 50%;
-  background-size: 6px 6px;
-  background-repeat: no-repeat;
 }
 
-.wallet-history-filters .wallet-history-range-select:focus-visible { border-color: #10b981; outline: 3px solid rgba(16, 185, 129, .16); }
+.wallet-history-range-trigger svg { flex: 0 0 auto; color: #64748b; transition: transform .18s ease; }
+.wallet-history-range-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.wallet-history-range-trigger:hover,
+.wallet-history-range-trigger[aria-expanded="true"] { border-color: #10b981; }
+.wallet-history-range-trigger:focus-visible { border-color: #10b981; outline: 3px solid rgba(16, 185, 129, .16); }
+
+.wallet-history-range-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, .14);
+}
+
+.wallet-history-range-option {
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #334155;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wallet-history-range-option:hover,
+.wallet-history-range-option.selected { background: #ecfdf5; color: #047857; }
+.wallet-history-range-option.selected { font-weight: 750; }
 
 .pagination-controls {
   display: flex;
@@ -1831,6 +1879,15 @@ textarea:focus {
 
 .wallet-table th,
 .wallet-table td {
+  white-space: nowrap;
+}
+
+.wallet-history-date,
+.bill-history-date {
+  min-width: 112px;
+  padding-right: 8px !important;
+  padding-left: 8px !important;
+  font-size: 10px;
   white-space: nowrap;
 }
 
@@ -4629,8 +4686,29 @@ textarea:focus {
 
   .brand-selector-grid {
     width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
+  }
+
+  .mobile-gift-card-payout-estimate {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+    margin: 0 0 4px;
+    padding: 10px 12px;
+  }
+
+  .mobile-gift-card-payout-estimate span,
+  .mobile-gift-card-payout-estimate small {
+    grid-column: 1;
+  }
+
+  .mobile-gift-card-payout-estimate strong {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    font-size: 18px;
+    text-align: right;
   }
 
   .brand-btn {

@@ -1,31 +1,31 @@
 # CreatorHub Portfolio buyer guide
 
-This nine-page guide covers the CreatorHub Portfolio storefront, its two frontend choices, the separate backend, client/admin workflows, project layout, setup, launch limitations, and Cardzip buyer license summary. The generated PDF includes the Cardzip logo on every page and the approved Cardzip signature on the final page.
+This guide covers the CreatorHub Portfolio storefront, its two frontend choices, the separate backend, client/admin workflows, project layout, setup, launch limitations, and Cardzip buyer license summary. The generated PDF includes the Cardzip logo on every page and the approved Cardzip signature on the final page.
 
 ## What is included
 
 - **Vite frontend** — React storefront and custom route handling under `vite/`.
 - **Next.js frontend** — native App Router pages under `nextjs/`, using the same creator storefront presentation.
-- **Backend** — Express and MongoDB API under `backend/`, including client and admin roles, account handling, review requests, and tests.
+- **Backend** — optional standalone Express and MongoDB API under `backend/`, including client and admin roles, account handling, review requests, and tests.
 - **Documentation** — this source, generated PDF, and `assets/` containing the Cardzip logo and signature.
 
-Choose one frontend and run the backend separately. A database is required for account and request features; the API does not silently substitute sample data when MongoDB is unavailable.
+The Vite portal is a browser-local demo and does not require the backend. The Next.js portal calls the Express API for authentication, account data, review requests, and admin dashboards; it requires the backend and MongoDB. Next.js stores the signed bearer token in browser localStorage, while account and request records remain on the backend.
 
 ## Client and administrator workflows
 
-Clients register at `/signup`, sign in at `/login`, and use `/dashboard` to submit and track their own portfolio review requests. Each request can include an optional portfolio URL and a description of the feedback they want.
+Clients register at `/signup`, sign in at `/login`, and use the sidebar on `/dashboard` to view an overview, track requests at `/dashboard/requests`, see their account at `/dashboard/profile`, prepare with `/dashboard/guide`, or read common answers at `/dashboard/help`. In Next.js, these workflows read/write through the API; Vite's examples remain display-only. Each request can include an optional portfolio URL and a description of the feedback they want.
 
-Administrators sign in at `/admin/login` and use `/admin` to review requests, see the registered client list, and mark a request confirmed, declined, or completed. The backend seeds the initial administrator from the private `ADMIN_EMAIL` and `ADMIN_PASSWORD` values; there is no public admin signup. The backend checks the user’s role for every protected API request.
+For Next.js, the backend seeds the administrator from private `ADMIN_EMAIL` and `ADMIN_PASSWORD` values; `/admin/setup` explains this server-managed setup. Administrators sign in at `/admin/login` and use the `/admin` sidebar to view an overview, manage requests at `/admin/requests`, browse clients at `/admin/clients`, review API-backed status totals at `/admin/analytics`, or follow the `/admin/workspace` guide. The backend enforces authorization for protected API requests. Vite's local admin is a browser-only demo and is not production security.
 
 The portfolio review form records a request only; it does not create a calendar booking. The product checkout remains a preview and does not collect card details or process payment.
 
 ## Setup summary
 
-1. Install MongoDB and configure `backend/.env` from `.env.example`.
-2. Set `MONGODB_URI`, a private `JWT_SECRET` of at least 32 characters, administrator credentials, and exact frontend origins in `CORS_ORIGINS`.
-3. Run `npm install` and `npm run dev` from `backend/`.
-4. Choose either `vite/` or `nextjs/`, copy its `.env.example`, set its public API URL if needed, install dependencies, and run its development server.
-5. Use HTTPS, production database credentials, and secure session handling before launch.
+1. Choose `vite/` for the local demo or `nextjs/` for the API-backed portal.
+2. For Next.js, copy `nextjs/.env.example` to `nextjs/.env.local` and configure `NEXT_PUBLIC_PORTFOLIO_API_URL`.
+3. Configure `backend/.env` with MongoDB, a private `JWT_SECRET` of at least 32 characters, administrator credentials, and the appropriate `CORS_ORIGINS`; start the backend, then Next.js.
+4. Visit `/signup` to create an API-backed client account. Set the admin credentials in backend environment variables; `/admin/setup` links to admin sign-in and explains the process.
+5. Before production, use HTTPS, keep backend secrets server-side, protect the frontend against XSS, and configure production CORS and database backups.
 
 The complete guide is [`CREATORHUB-PORTFOLIO-BUYER-GUIDE.pdf`](./CREATORHUB-PORTFOLIO-BUYER-GUIDE.pdf). After changing the guide, regenerate it from `vite/` with `npm run docs:buyer-guide`.
 

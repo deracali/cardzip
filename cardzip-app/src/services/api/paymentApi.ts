@@ -28,6 +28,14 @@ interface BannerAdPaystackVerification {
   campaign: AdCampaign;
 }
 
+interface PushAdPaystackVerification {
+  status: 'completed';
+  pushAdCampaign: {
+    _id: string;
+    status: 'pending_review';
+  };
+}
+
 export interface CommunityPromotionPaystackVerification {
   status: 'completed';
   promotion: {
@@ -146,6 +154,20 @@ export const initializeBannerAdPaymentApi = (
 });
 
 export const verifyBannerAdPaymentApi = (token: string, reference: string): Promise<BannerAdPaystackVerification> => (
+  paymentRequest(token, 'verify', { reference })
+);
+
+export const initializePushAdPaymentApi = (
+  token: string,
+  pushAdCampaignId: string,
+  callbackUrl: string,
+): Promise<PaystackInitialization> => paymentRequest(token, 'initialize', {
+  purpose: 'push_notification_ad',
+  pushAdCampaignId,
+  callbackUrl,
+});
+
+export const verifyPushAdPaymentApi = (token: string, reference: string): Promise<PushAdPaystackVerification> => (
   paymentRequest(token, 'verify', { reference })
 );
 

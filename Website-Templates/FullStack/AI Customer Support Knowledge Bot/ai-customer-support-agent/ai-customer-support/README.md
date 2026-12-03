@@ -1,16 +1,12 @@
-# React + Vite
+# SupportPulse AI agent workspace
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The agent workspace is a standalone JavaScript and React demo for customer support. The inbox, conversation replies, knowledge-base articles, profile preferences, and demo sign-in are persisted in the browser's `localStorage`. Reply suggestions use local JavaScript rules and never call an AI provider or API.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Demo account: `alex@northstar.com` / `support123`.

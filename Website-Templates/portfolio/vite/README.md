@@ -1,16 +1,15 @@
 # CreatorHub Portfolio — Vite
 
-The Vite frontend for the CreatorHub portfolio template. Public storefront pages share their visual system with the native Next.js app; account features use the Portfolio API in `../backend`.
+The Vite frontend for the CreatorHub portfolio template. Public storefront pages share their visual system with the native Next.js app; account and portfolio-review demo data use browser localStorage.
 
 ## Run locally
 
 ```powershell
-Copy-Item .env.example .env.local
 npm install
 npm run dev
 ```
 
-Set `VITE_PORTFOLIO_API_URL` to the backend `/api` URL if it is not `http://localhost:5700/api`. Start the API and MongoDB before using sign-in, dashboards, or review requests.
+No backend or MongoDB setup is needed for the portal demo. Its accounts, sessions, and review requests stay in the current browser and do not sync with the optional standalone API.
 
 ## Pages
 
@@ -22,10 +21,20 @@ Set `VITE_PORTFOLIO_API_URL` to the backend `/api` URL if it is not `http://loca
 - `/search?q=...` — product and newsletter search
 - `/services/portfolio-review` — authenticated client review-request form
 - `/login` and `/signup` — client auth
-- `/dashboard` — client-only review request dashboard
-- `/admin/login` and `/admin` — administrator sign-in and protected dashboard
+- `/dashboard` — client dashboard overview
+- `/dashboard/requests` — all of the client's review requests
+- `/dashboard/profile` — local demo account details
+- `/dashboard/guide` and `/dashboard/help` — portfolio preparation and workspace support
+- `/admin/login` — administrator sign-in
+- `/admin/setup` — create the first local demo administrator for this browser
+- `/admin` — administrator overview
+- `/admin/requests` — review and update client requests
+- `/admin/clients` — registered creator directory
+- `/admin/analytics` and `/admin/workspace` — request insights and workspace guide
 
-Admin registration is disabled in the UI. The backend creates its administrator from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; authorization is enforced by backend roles, not by hidden frontend routes. Review requests do not create bookings or process payments.
+The localStorage-based portal is for demonstration only; users can edit browser storage and bypass its role checks. Do not use it as production authentication or authorization. Review requests do not create bookings or process payments.
+
+When a Vite dashboard has no real records, it displays clearly labeled sample clients and review requests. These examples are display-only, are not saved to localStorage, and cannot be changed by admin actions.
 
 ## Validate
 

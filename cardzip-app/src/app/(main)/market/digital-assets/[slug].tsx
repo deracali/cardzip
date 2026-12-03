@@ -61,6 +61,20 @@ const normalizeHttpUrl = (value: string) => {
   }
 };
 
+const buildPreviewVideoHtml = (uri: string) => {
+  const escapedUri = uri.replace(/[&<>"']/g, (character) => {
+    const escapedCharacters: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return escapedCharacters[character] || character;
+  });
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src https://res.cloudinary.com; style-src 'unsafe-inline'"></head><body style="margin:0;background:#101b2f"><video controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:contain"><source src="${escapedUri}"></video></body></html>`;
+};
+
 const openCheckoutUrl = async (authorizationUrl: string, returnUrl: string) => {
   const checkoutUrl = normalizeHttpUrl(authorizationUrl);
   if (!checkoutUrl) throw new Error('The payment provider returned an invalid checkout URL. Please try again.');
@@ -451,6 +465,18 @@ export default function DigitalAssetDetailsScreen() {
               <Image source={{ uri: image }} style={styles.imageThumbnail} resizeMode="cover" />
             </TouchableOpacity>)}
           </ScrollView> : null}
+          {asset.previewVideoUrl ? <>
+            <Text style={styles.sectionTitle}>Demo video</Text>
+            <WebView
+              source={{ html: buildPreviewVideoHtml(asset.previewVideoUrl), baseUrl: 'https://res.cloudinary.com' }}
+              originWhitelist={['https://res.cloudinary.com']}
+              style={styles.videoPreview}
+              scrollEnabled={false}
+              allowsInlineMediaPlayback
+              allowsFullscreenVideo
+              mediaPlaybackRequiresUserAction
+            />
+          </> : null}
         </View>
         <Text style={styles.typeLabel}>{isAndroidApp ? 'ANDROID APPLICATION' : asset.productType === 'ios_app' ? 'IOS APPLICATION' : asset.productType === 'full_stack' ? 'FULL STACK' : asset.productType === 'admin' ? 'ADMIN DASHBOARD' : 'WEBSITE'}</Text>
         <Text style={styles.title}>{asset.name}</Text>
@@ -577,6 +603,7 @@ const styles = StyleSheet.create({
   imageThumbnailButton: { width: 58, height: 48, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', borderRadius: 7, backgroundColor: '#FFFFFF' },
   imageThumbnailSelected: { borderColor: '#087A4C' },
   imageThumbnail: { width: '100%', height: '100%' },
+  videoPreview: { height: 220, overflow: 'hidden', borderRadius: 12, backgroundColor: '#101B2F' },
   imageViewer: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#07111F' },
   imageViewerImage: { width: '100%', height: '100%' },
   viewerControl: { position: 'absolute', width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', borderRadius: 22, backgroundColor: 'rgba(20,35,51,0.82)' },

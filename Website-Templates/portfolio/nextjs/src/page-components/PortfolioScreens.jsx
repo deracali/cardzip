@@ -355,7 +355,16 @@ function App() {
   else if (routePath === '/login') page = <AuthPage />
   else if (routePath === '/signup') page = <AuthPage signup />
   else if (routePath === '/admin/login') page = <AuthPage admin />
+  else if (routePath === '/admin/setup') page = <AuthPage signup admin />
+  else if (routePath === '/admin/analytics') page = <AdminDashboard section="analytics" />
+  else if (routePath === '/admin/workspace') page = <AdminDashboard section="workspace" />
+  else if (routePath === '/admin/requests') page = <AdminDashboard section="requests" />
+  else if (routePath === '/admin/clients') page = <AdminDashboard section="clients" />
   else if (routePath === '/admin') page = <AdminDashboard />
+  else if (routePath === '/dashboard/guide') page = <ClientDashboard section="guide" />
+  else if (routePath === '/dashboard/help') page = <ClientDashboard section="help" />
+  else if (routePath === '/dashboard/requests') page = <ClientDashboard section="requests" />
+  else if (routePath === '/dashboard/profile') page = <ClientDashboard section="profile" />
   else if (routePath === '/dashboard') page = <ClientDashboard />
   else if (routePath === '/free-resources') page = <FreeResourcesPage />
   else if (routePath === '/newsletters') page = <NewslettersPage />
@@ -373,8 +382,17 @@ function App() {
     '/login': 'Sign in — CreatorHub',
     '/signup': 'Create your hub — CreatorHub',
     '/dashboard': 'Creator dashboard — CreatorHub',
+    '/dashboard/requests': 'My requests — CreatorHub',
+    '/dashboard/profile': 'My profile — CreatorHub',
+    '/dashboard/guide': 'Portfolio guide — CreatorHub',
+    '/dashboard/help': 'Help center — CreatorHub',
     '/admin': 'Admin dashboard — CreatorHub',
+    '/admin/requests': 'Review requests — CreatorHub',
+    '/admin/clients': 'Clients — CreatorHub',
+    '/admin/analytics': 'Analytics — CreatorHub',
+    '/admin/workspace': 'Workspace guide — CreatorHub',
     '/admin/login': 'Admin sign in — CreatorHub',
+    '/admin/setup': 'Set up admin — CreatorHub',
     '/free-resources': 'Free resources — CreatorHub',
     '/newsletters': 'Newsletter archive — CreatorHub',
     '/search': 'Search — CreatorHub',

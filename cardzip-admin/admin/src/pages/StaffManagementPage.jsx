@@ -8,7 +8,7 @@ const assignablePages = [
   'Overview', 'Users', 'Treasury', 'Admin Wallet', 'Add Money', 'Withdrawals',
   'Trade History', 'Bill Payments', 'Virtual Numbers', 'E-Commerce', 'Store Products',
   'Digital Submissions', 'Shop Verification', 'Marketplace Promotions', 'Banner Ads', 'Gift Cards',
-  'Pending Gift Card Reviews', 'My Attendance',
+  'Pending Gift Card Reviews', 'Company Transactions', 'My Attendance',
 ]
 
 const emptyStaffForm = { name: '', email: '', password: '', department: 'Operations', phone: '', visiblePages: [] }

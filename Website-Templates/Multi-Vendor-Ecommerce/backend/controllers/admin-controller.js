@@ -1,4 +1,4 @@
-import { HttpError } from "../utils/http.js";
+import { HttpError, safeUser } from "../utils/http.js";
 
 const orderStatuses = new Set(["Pending", "Confirmed", "Shipped", "Delivered", "Cancelled", "Inventory review", "Payment failed", "Payment expired"]);
 
@@ -8,6 +8,8 @@ export function createAdminController(store) {
       const state = await store.read();
       const vendors = state.users.filter((user) => user.role === "vendor");
       res.json({
+        user: req.user,
+        users: state.users.map(safeUser),
         metrics: {
           customers: state.users.filter((user) => user.role === "client").length,
           vendors: vendors.length,
@@ -17,7 +19,7 @@ export function createAdminController(store) {
           pendingOrders: state.orders.filter((order) => order.status === "Pending").length,
           orderValue: state.orders.reduce((sum, order) => sum + order.total, 0),
         },
-        vendors: vendors.map(({ passwordHash, ...vendor }) => vendor),
+        vendors: vendors.map(safeUser),
         products: state.products,
         orders: state.orders,
       });
@@ -30,15 +32,21 @@ export function createAdminController(store) {
         const user = state.users.find((item) => item.id === req.params.vendorId && item.role === "vendor");
         if (!user) throw new HttpError(404, "Vendor application not found.");
         user.vendorStatus = status;
-        return {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          vendorStatus: user.vendorStatus,
-        };
+        return safeUser(user);
       });
       res.json({ vendor });
+    },
+
+    updateAccount: async (req, res) => {
+      const status = req.body.status;
+      if (!["active", "suspended"].includes(status)) throw new HttpError(400, "Account status must be active or suspended.");
+      const user = await store.update((state) => {
+        const found = state.users.find((item) => item.id === req.params.userId && ["client", "vendor"].includes(item.role));
+        if (!found) throw new HttpError(404, "Marketplace account not found or cannot be changed.");
+        found.accountStatus = status;
+        return safeUser(found);
+      });
+      res.json({ user });
     },
 
     updateOrder: async (req, res) => {

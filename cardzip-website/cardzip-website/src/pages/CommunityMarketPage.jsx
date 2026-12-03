@@ -340,7 +340,7 @@ export default function CommunityMarketPage({ onNavigate, user }) {
                         {selectedPhoto ? <img src={selectedPhoto} alt={`${listing.title}, photo ${selectedPhotoIndex + 1}`} loading="lazy" onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.add('is-empty') }} /> : <Camera size={25} aria-label="No photo provided" />}
                       </div>
                       {listing.isSold && <span className="community-sold-badge">SOLD</span>}
-                      {listing.isPromoted && <span className="community-listing-promoted"><Megaphone size={12} /> PROMOTED</span>}
+                      {listing.isPromoted && <span className="community-listing-promoted"><Megaphone size={12} /> TOP PRODUCT</span>}
                       {listingImages.length > 1 && <div className="community-listing-thumbnails" aria-label={`${listingImages.length} listing photos`}>
                         {listingImages.map((image, index) => <button type="button" key={`${image}-${index}`} className={index === selectedPhotoIndex ? 'selected' : ''} aria-label={`Show photo ${index + 1} of ${listingImages.length}`} aria-pressed={index === selectedPhotoIndex} onClick={() => setActivePhotos((current) => ({ ...current, [listing._id]: index }))}><img src={image} alt="" loading="lazy" /></button>)}
                       </div>}

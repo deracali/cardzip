@@ -423,7 +423,7 @@ export default function HomeScreen() {
     </View>
   </View>
 
-  <Text style={styles.balanceAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>
+  <Text style={styles.balanceAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
     {balanceVisible ? `₦${balance.toLocaleString('en-US')}.00` : '₦ ••••••••'}
   </Text>
 
@@ -448,17 +448,17 @@ export default function HomeScreen() {
     </TouchableOpacity>
 
     <TouchableOpacity
-      style={styles.sellBtn}
+      style={styles.addMoneyBtn}
       activeOpacity={0.8}
-      onPress={() => router.push({ pathname: '/(main)/property/trade', params: { tradeSpeed: 'fast' } })}
+      onPress={() => router.push('/(main)/property/add-money')}
     >
       <Ionicons
         name="add-outline"
         size={wp(4.5)}
         color="#FFFFFF"
       />
-      <Text style={styles.sellText}>
-        Sell Card
+      <Text style={styles.addMoneyText}>
+        Add
       </Text>
     </TouchableOpacity>
   </View>
@@ -519,6 +519,21 @@ export default function HomeScreen() {
             </View>
             <Text style={styles.quickLabel}>Support</Text>
           </TouchableOpacity>
+        </View>
+
+        {/* ================= TRADE GIFT CARDS SECTION ================= */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Trade Gift Cards</Text>
+          <TouchableOpacity activeOpacity={0.7} onPress={() => openSeeAll('giftCards')}>
+            <Text style={styles.seeAllText}>See all</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.cardsGrid}>
+          {catalogLoading && catalog.length === 0 ? <CardzipLoader label="Loading gift cards…" compact /> : null}
+          {catalogError ? <Text style={styles.txSub}>{catalogError}</Text> : null}
+          {!catalogLoading && catalog.length === 0 && !catalogError ? <Text style={styles.txSub}>No gift cards available.</Text> : null}
+          {catalog.slice(0, 4).map((card) => renderGiftCard(card))}
         </View>
 
         <View style={styles.sectionHeader}>
@@ -638,21 +653,6 @@ export default function HomeScreen() {
         </View>
         </>}
         {featureSettingsError ? <Text style={styles.serviceAvailabilityError}>{featureSettingsError}</Text> : null}
-
-        {/* ================= TRADE GIFT CARDS SECTION ================= */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Trade Gift Cards</Text>
-          <TouchableOpacity activeOpacity={0.7} onPress={() => openSeeAll('giftCards')}>
-            <Text style={styles.seeAllText}>See all</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.cardsGrid}>
-          {catalogLoading && catalog.length === 0 ? <CardzipLoader label="Loading gift cards…" compact /> : null}
-          {catalogError ? <Text style={styles.txSub}>{catalogError}</Text> : null}
-          {!catalogLoading && catalog.length === 0 && !catalogError ? <Text style={styles.txSub}>No gift cards available.</Text> : null}
-          {catalog.slice(0, 4).map((card) => renderGiftCard(card))}
-        </View>
 
         {/* ================= RECENT TRANSACTIONS SECTION ================= */}
         <View style={styles.sectionHeader}>
@@ -998,11 +998,12 @@ topGlow: {
   },
   balanceAmount: {
     fontFamily: 'Poppins',
-    fontSize: wp(8),
+    fontSize: wp(7),
     fontWeight: '800',
     color: '#FFFFFF',
     marginTop: wp(2.5),
     maxWidth: '100%',
+    flexShrink: 1,
   },
   updatedText: {
     color: '#B3C8B9',
@@ -1033,7 +1034,7 @@ topGlow: {
     fontSize: wp(3.6),
     marginLeft: 6,
   },
-  sellBtn: {
+  addMoneyBtn: {
     flex: 1,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1,
@@ -1045,7 +1046,7 @@ topGlow: {
     alignItems: 'center',
     marginLeft: wp(2),
   },
-  sellText: {
+  addMoneyText: {
     color: '#FFFFFF',
     fontWeight: '700',
     fontFamily: 'Poppins',

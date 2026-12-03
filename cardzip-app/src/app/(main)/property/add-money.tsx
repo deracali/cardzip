@@ -127,26 +127,51 @@ export default function AddMoneyScreen() {
           <View style={styles.backButton} />
         </View>
 
+        <View style={styles.intro}>
+          <View style={styles.introIcon}>
+            <Feather name="briefcase" size={21} color="#087A4C" />
+          </View>
+          <Text style={styles.eyebrow}>CARDZIP WALLET</Text>
+          <Text style={styles.introTitle}>Add funds with confidence</Text>
+          <Text style={styles.introText}>Review the amount and fee before continuing to Paystack checkout.</Text>
+        </View>
+
         <View style={styles.card}>
-          <Text style={styles.heading}>Fund your Cardzip wallet</Text>
-          <Text style={styles.note}>Pay securely with Paystack. Your wallet is credited only after the server verifies a successful payment.</Text>
-          <Text style={styles.label}>Amount in naira</Text>
-          <TextInput
-            style={styles.amountInput}
-            value={amount}
-            onChangeText={(value) => setAmount(value.replace(/[^\d]/g, ''))}
-            placeholder="e.g. 10000"
-            placeholderTextColor="#82918B"
-            keyboardType="number-pad"
-          />
+          <View style={styles.cardHeadingRow}>
+            <View style={styles.cardHeadingIcon}>
+              <Feather name="plus" size={18} color="#087A4C" />
+            </View>
+            <View style={styles.cardHeadingCopy}>
+              <Text style={styles.heading}>Choose an amount</Text>
+              <Text style={styles.note}>Enter how much you want added to your wallet.</Text>
+            </View>
+          </View>
+          <Text style={styles.label}>AMOUNT</Text>
+          <View style={styles.amountField}>
+            <Text style={styles.currencyPrefix}>₦</Text>
+            <TextInput
+              style={styles.amountInput}
+              value={amount}
+              onChangeText={(value) => {
+                setAmount(value.replace(/[^\d]/g, ''));
+                setError('');
+              }}
+              placeholder="0"
+              placeholderTextColor="#9AA8A1"
+              keyboardType="number-pad"
+              accessibilityLabel="Amount in naira"
+            />
+            <Text style={styles.currencySuffix}>NGN</Text>
+          </View>
+          <Text style={styles.amountHint}>Minimum ₦100 · Maximum ₦5,000,000</Text>
           {hasValidAmount ? (
             <View style={styles.fundingCosts} accessibilityLiveRegion="polite">
               <View style={styles.fundingCostRow}>
-                <Text style={styles.fundingCostLabel}>Wallet credit</Text>
+                <Text style={styles.fundingCostLabel}>Amount to wallet</Text>
                 <Text style={styles.fundingCostValue}>₦{numericAmount.toLocaleString('en-NG')}</Text>
               </View>
               <View style={styles.fundingCostRow}>
-                <Text style={styles.fundingCostLabel}>Paystack processing fee</Text>
+                <Text style={styles.fundingCostLabel}>Processing fee</Text>
                 <Text style={styles.fundingCostValue}>₦{processingFee.toLocaleString('en-NG')}</Text>
               </View>
               <View style={[styles.fundingCostRow, styles.fundingTotalRow]}>
@@ -155,11 +180,46 @@ export default function AddMoneyScreen() {
               </View>
             </View>
           ) : null}
-          {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
-          <TouchableOpacity style={styles.primaryButton} onPress={() => { void startFunding(); }} disabled={loading}>
-            {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Continue to Paystack</Text>}
+          {error ? (
+            <View style={styles.errorBanner} accessibilityRole="alert">
+              <Feather name="alert-circle" size={17} color="#B42318" />
+              <Text style={styles.error}>{error}</Text>
+            </View>
+          ) : null}
+          <TouchableOpacity
+            style={[styles.primaryButton, loading && styles.primaryButtonLoading]}
+            onPress={() => { void startFunding(); }}
+            disabled={loading}
+            accessibilityRole="button"
+          >
+            {loading
+              ? <ActivityIndicator color="#FFFFFF" />
+              : <>
+                <Text style={styles.primaryText}>Continue to Paystack</Text>
+                <Feather name="arrow-up-right" size={18} color="#FFFFFF" />
+              </>}
           </TouchableOpacity>
-          {reference && resultStatus === 'pending' ? <Text style={styles.note}>Verifying payment reference: {reference}</Text> : null}
+          <View style={styles.checkoutHint}>
+            <Feather name="lock" size={13} color="#557365" />
+            <Text style={styles.checkoutHintText}>You’ll complete payment on Paystack’s checkout page.</Text>
+          </View>
+          {reference && resultStatus === 'pending' ? (
+            <View style={styles.pendingBanner}>
+              <Feather name="clock" size={16} color="#9A6700" />
+              <Text style={styles.pendingText}>Payment confirmation is pending. Reference: {reference}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.trustCard}>
+          <View style={styles.trustIcon}>
+            <Feather name="shield" size={19} color="#087A4C" />
+          </View>
+          <View style={styles.trustCopy}>
+            <Text style={styles.trustTitle}>A clear, verified payment flow</Text>
+            <Text style={styles.trustText}>Cardzip checks the payment with the server before adding funds to your wallet.</Text>
+          </View>
+          <Feather name="check-circle" size={17} color="#087A4C" />
         </View>
       </KeyboardAwareScrollView>
       <Modal
@@ -196,26 +256,49 @@ export default function AddMoneyScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F4F6F5' },
-  container: { padding: 16, paddingBottom: 32, flexGrow: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
-  backButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#12201B', fontSize: 19, fontWeight: '800' },
-  card: { padding: 18, borderRadius: 18, backgroundColor: '#FFFFFF', gap: 12 },
-  heading: { color: '#12201B', fontSize: 19, fontWeight: '800' },
-  note: { color: '#66736D', fontSize: 13, lineHeight: 19 },
-  label: { color: '#12201B', fontSize: 13, fontWeight: '700', marginTop: 8 },
-  amountInput: { minHeight: 50, paddingHorizontal: 12, borderRadius: 10, backgroundColor: '#F3F6F4', color: '#12201B', fontSize: 18, fontWeight: '700' },
-  fundingCosts: { gap: 10, padding: 14, borderRadius: 12, backgroundColor: '#F3F6F4' },
-  fundingCostRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  fundingCostLabel: { color: '#66736D', fontSize: 13, fontFamily: 'Poppins' },
-  fundingCostValue: { color: '#12201B', fontSize: 13, fontWeight: '600', fontFamily: 'Poppins' },
-  fundingTotalRow: { paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D5DDD8' },
-  fundingTotalLabel: { color: '#12201B', fontSize: 14, fontWeight: '800', fontFamily: 'Poppins' },
-  fundingTotalValue: { color: '#047857', fontSize: 15, fontWeight: '900', fontFamily: 'Poppins' },
-  error: { color: '#B42318', fontSize: 13, lineHeight: 18 },
-  primaryButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#00B856' },
-  primaryText: { color: '#FFFFFF', fontWeight: '800' },
+  safeArea: { flex: 1, backgroundColor: '#F3F7F4' },
+  container: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 36, flexGrow: 1 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
+  backButton: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E4EBE6' },
+  title: { color: '#12201B', fontSize: 18, fontWeight: '800' },
+  intro: { paddingHorizontal: 4, paddingBottom: 20 },
+  introIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#DFF3E8', marginBottom: 14 },
+  eyebrow: { color: '#087A4C', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  introTitle: { color: '#12201B', fontSize: 25, fontWeight: '800', letterSpacing: -0.5, marginTop: 5 },
+  introText: { color: '#66736D', fontSize: 13, lineHeight: 19, marginTop: 6, maxWidth: 330 },
+  card: { padding: 18, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5ECE7', gap: 13, shadowColor: '#173B2A', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.05, shadowRadius: 14, elevation: 2 },
+  cardHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 2 },
+  cardHeadingIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#E9F6EE' },
+  cardHeadingCopy: { flex: 1, gap: 3 },
+  heading: { color: '#12201B', fontSize: 16, fontWeight: '800' },
+  note: { color: '#66736D', fontSize: 12, lineHeight: 17 },
+  label: { color: '#52635A', fontSize: 10, fontWeight: '800', letterSpacing: 0.9, marginTop: 5 },
+  amountField: { minHeight: 60, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', borderRadius: 14, backgroundColor: '#FAFCFA', borderWidth: 1, borderColor: '#DCE7DF' },
+  currencyPrefix: { color: '#12201B', fontSize: 22, fontWeight: '700', marginRight: 9 },
+  amountInput: { flex: 1, minHeight: 56, paddingVertical: 0, color: '#12201B', fontSize: 23, fontWeight: '700' },
+  currencySuffix: { color: '#7A8980', fontSize: 10, fontWeight: '800', letterSpacing: 0.7, marginLeft: 8 },
+  amountHint: { color: '#718078', fontSize: 11, marginTop: -7 },
+  fundingCosts: { gap: 12, padding: 15, borderRadius: 14, backgroundColor: '#F5F9F6', borderWidth: 1, borderColor: '#E6EEE8' },
+  fundingCostRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  fundingCostLabel: { flex: 1, color: '#66736D', fontSize: 12, fontFamily: 'Poppins' },
+  fundingCostValue: { color: '#12201B', fontSize: 12, fontWeight: '600', fontFamily: 'Poppins' },
+  fundingTotalRow: { paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D5DDD8' },
+  fundingTotalLabel: { color: '#12201B', fontSize: 13, fontWeight: '800', fontFamily: 'Poppins' },
+  fundingTotalValue: { color: '#047857', fontSize: 16, fontWeight: '900', fontFamily: 'Poppins' },
+  errorBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderRadius: 12, backgroundColor: '#FFF4F2', borderWidth: 1, borderColor: '#F6D8D3' },
+  error: { flex: 1, color: '#B42318', fontSize: 12, lineHeight: 18 },
+  primaryButton: { minHeight: 54, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, borderRadius: 14, backgroundColor: '#087A4C', shadowColor: '#087A4C', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 8, elevation: 3 },
+  primaryButtonLoading: { opacity: 0.78 },
+  primaryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  checkoutHint: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingTop: 1 },
+  checkoutHintText: { color: '#557365', fontSize: 11, lineHeight: 16, textAlign: 'center' },
+  pendingBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderRadius: 12, backgroundColor: '#FFF8E8', borderWidth: 1, borderColor: '#F0E2BE' },
+  pendingText: { flex: 1, color: '#795B19', fontSize: 11, lineHeight: 16 },
+  trustCard: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 14, padding: 15, borderRadius: 16, backgroundColor: '#E9F5ED', borderWidth: 1, borderColor: '#D9EDE0' },
+  trustIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#FFFFFF' },
+  trustCopy: { flex: 1, gap: 3 },
+  trustTitle: { color: '#173B2A', fontSize: 12, fontWeight: '800' },
+  trustText: { color: '#587063', fontSize: 11, lineHeight: 16 },
   successBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 22, backgroundColor: 'rgba(8, 15, 13, 0.62)' },
   successCard: { width: '100%', maxWidth: 380, alignItems: 'center', padding: 24, borderRadius: 20, backgroundColor: '#FFFFFF' },
   successIcon: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center', borderRadius: 29, backgroundColor: '#059669' },

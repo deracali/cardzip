@@ -1,22 +1,25 @@
 # CreatorHub Portfolio — Next.js
 
-Native Next.js App Router frontend for the CreatorHub portfolio template. It uses dedicated routes and shares its storefront design with the Vite version.
+Native Next.js App Router frontend for the CreatorHub portfolio template. It uses dedicated routes, shares its storefront design with the Vite version, and connects account, review-request, and admin dashboard flows to the Express API.
 
 ## Run locally
 
 ```powershell
-Copy-Item .env.example .env.local
 npm install
 npm run dev
 ```
 
-Set `NEXT_PUBLIC_PORTFOLIO_API_URL` to the backend `/api` URL if it is not `http://localhost:5700/api`. Start the API and MongoDB before using sign-in, dashboards, or review requests.
+## Connect the API
+
+Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_PORTFOLIO_API_URL` to the reachable API base URL (local default: `http://localhost:5700/api`). Configure and start the backend with MongoDB before starting Next.js. The backend seeds the admin account from its private `ADMIN_EMAIL` and `ADMIN_PASSWORD`; `/admin/setup` explains that server-managed setup.
+
+The API stores accounts and review requests. Next.js stores only the signed bearer token in browser localStorage and sends it with protected requests; the API enforces account roles. Do not expose backend secrets through `NEXT_PUBLIC_*` variables.
 
 ## Routes
 
-The Next.js app includes the same storefront, creator profile, resources, products, newsletter archive, search, portfolio-review request, client auth, client dashboard, and admin portal routes as the Vite app. Client-only routes make authenticated API calls, and the API verifies client/admin roles on every protected request.
+The Next.js app includes the same storefront, creator profile, resources, products, newsletter archive, search, and portfolio-review request pages as the Vite app. Its client dashboard includes `/dashboard` (overview), `/dashboard/requests`, `/dashboard/profile`, `/dashboard/guide`, and `/dashboard/help`. The admin dashboard includes `/admin` (overview), `/admin/requests`, `/admin/clients`, `/admin/analytics`, and `/admin/workspace`.
 
-Admin registration is intentionally unavailable publicly. Configure the initial administrator through the backend environment. Checkout remains a preview and does not process payments.
+Keep the API URL reachable from the user's browser and allow the Next.js origin in backend `CORS_ORIGINS`. The token is browser-accessible, so use HTTPS and protect the frontend against XSS. Checkout remains a preview and does not process payments.
 
 ## Validate
 

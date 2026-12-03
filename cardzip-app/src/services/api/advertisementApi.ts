@@ -32,6 +32,22 @@ export interface AdCampaign {
   clickThroughRate?: number;
 }
 
+export interface PushAdCampaign {
+  _id: string;
+  title: string;
+  body: string;
+  requestedSendAt: string;
+  scheduledAt?: string | null;
+  amount: number;
+  status: 'pending_payment' | 'pending_review' | 'scheduled' | 'sending' | 'sent' | 'rejected' | 'failed';
+  reviewNote?: string;
+  users?: number;
+  devices?: number;
+  accepted?: number;
+  failed?: number;
+  sentAt?: string | null;
+}
+
 const request = async <T>(path: string, token?: string, init?: RequestInit): Promise<T> => {
   const response = await fetch(`${API_BASE_URL}/api/store${path}`, {
     ...init,
@@ -51,6 +67,17 @@ const request = async <T>(path: string, token?: string, init?: RequestInit): Pro
 };
 
 export const fetchAdPlacementsApi = async () => request<AdPlacement[]>('/ads/placements');
+export const fetchPushAdPricingApi = async () => request<{ fee: number }>('/ads/push-pricing');
+export const createPushAdCampaignApi = (token: string, body: {
+  title: string;
+  body: string;
+  destinationUrl?: string;
+  requestedSendAt: string;
+}) => request<{ campaignId: string; amount: number; requestedSendAt: string }>('/ads/push-campaigns', token, {
+  method: 'POST',
+  body: JSON.stringify(body),
+});
+export const fetchMyPushAdCampaignsApi = (token: string) => request<PushAdCampaign[]>('/ads/my-push-campaigns?page=1&limit=20', token);
 export const fetchCurrentAdApi = async (key: string) => request<AdCampaign | null>(`/ads/current/${encodeURIComponent(key)}`);
 export const trackAdCampaignEventApi = (campaignId: string, eventType: 'impression' | 'click', visitorId: string) => request<void>(`/ads/campaigns/${encodeURIComponent(campaignId)}/events`, undefined, {
   method: 'POST',

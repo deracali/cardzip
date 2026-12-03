@@ -1,19 +1,26 @@
+import { withCustomerReviewSummary } from "./review-controller.js";
+
 export function createPublicController(store) {
   return {
     health: (req, res) => res.json({ status: "ok", service: "markethub-api" }),
     products: async (req, res) => {
       const state = await store.read();
       const approvedVendorIds = new Set(state.users
-        .filter((user) => user.role === "vendor" && user.vendorStatus === "approved")
+        .filter((user) => user.role === "vendor" && user.vendorStatus === "approved" && user.accountStatus !== "suspended")
         .map((user) => user.id));
-      const products = state.products.filter((product) => product.status === "active"
-        && (product.vendorId.startsWith("demo-") || approvedVendorIds.has(product.vendorId)));
+      const products = state.products
+        .filter((product) => product.status === "active"
+          && (product.vendorId.startsWith("demo-") || approvedVendorIds.has(product.vendorId)))
+        .map((product) => withCustomerReviewSummary(
+          product,
+          (state.reviews || []).filter((review) => review.productId === product.id),
+        ));
       res.json({ products });
     },
     shops: async (req, res) => {
       const state = await store.read();
       const vendors = state.users
-        .filter((user) => user.role === "vendor" && user.vendorStatus === "approved")
+        .filter((user) => user.role === "vendor" && user.vendorStatus === "approved" && user.accountStatus !== "suspended")
         .map((user) => ({
           id: user.id,
           name: user.shopName || user.name,

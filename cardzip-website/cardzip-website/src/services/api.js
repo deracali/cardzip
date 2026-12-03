@@ -109,6 +109,11 @@ export const userApi = {
     body.append('image', file)
     return apiRequest('/store/digital-assets/images', { method: 'POST', body })
   },
+  uploadSellerDigitalAssetPreviewVideo: (file) => {
+    const body = new FormData()
+    body.append('video', file)
+    return apiRequest('/store/digital-assets/videos', { method: 'POST', body })
+  },
   uploadSellerDigitalAssetSourceCode: (file) => {
     const body = new FormData()
     body.append('sourceCode', file)
@@ -159,6 +164,9 @@ export const userApi = {
   shopAppointments: (slug) => apiRequest(`/store/shops/${encodeURIComponent(slug)}/appointments`, { auth: false }),
   bookShopAppointment: (slug, appointmentId) => apiRequest(`/store/shops/${encodeURIComponent(slug)}/appointments/${encodeURIComponent(appointmentId)}/book`, { method: 'POST' }),
   adPlacements: () => apiRequest('/store/ads/placements', { auth: false }),
+  pushAdPricing: () => apiRequest('/store/ads/push-pricing', { auth: false }),
+  createPushAdCampaign: (body) => apiRequest('/store/ads/push-campaigns', { method: 'POST', body }),
+  myPushAdCampaigns: (query = '') => apiRequest(`/store/ads/my-push-campaigns${query}`),
   currentAd: (key) => apiRequest(`/store/ads/current/${encodeURIComponent(key)}`, { auth: false }),
   trackAdCampaignEvent: (campaignId, eventType) => apiRequest(`/store/ads/campaigns/${encodeURIComponent(campaignId)}/events`, { method: 'POST', body: { eventType, visitorId: getCampaignAnalyticsVisitorId() }, auth: false }),
   createAdCampaign: (body) => apiRequest('/store/ads/campaigns', { method: 'POST', body }),
@@ -173,6 +181,10 @@ export const userApi = {
   initializeBannerPayment: (campaignId) => apiRequest('/payments/paystack/initialize', {
     method: 'POST',
     body: { purpose: 'banner_ad', campaignId, callbackUrl: getPaystackCallbackUrl() },
+  }),
+  initializePushAdPayment: (pushAdCampaignId) => apiRequest('/payments/paystack/initialize', {
+    method: 'POST',
+    body: { purpose: 'push_notification_ad', pushAdCampaignId, callbackUrl: getPaystackCallbackUrl() },
   }),
   myShop: () => apiRequest('/store/my-shop'),
   myShopAppointments: () => apiRequest('/store/my-shop/appointments'),

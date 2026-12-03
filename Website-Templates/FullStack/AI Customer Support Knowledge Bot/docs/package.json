@@ -1,0 +1,11 @@
+{
+  "name": "supportpulse-buyer-guide",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node ../ai-customer-support-app/scripts/generate-buyer-guide.mjs"
+  },
+  "devDependencies": {
+    "jspdf": "^3.0.1"
+  }
+}

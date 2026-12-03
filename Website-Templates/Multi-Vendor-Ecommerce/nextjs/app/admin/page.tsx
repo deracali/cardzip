@@ -1,5 +1,5 @@
-import PortalDashboard from "../../components/PortalDashboard";
+import AdminPortal from "../../components/AdminPortal";
 
 export default function AdminDashboardPage() {
-  return <PortalDashboard role="admin" />;
+  return <AdminPortal view="overview" />;
 }

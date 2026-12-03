@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Camera, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { userApi } from '../services/api'
+import { recordProductInteraction } from '../services/storePreferences'
 import { formatNaira } from '../utils/currency'
 import AppDownloadFooter from '../components/AppDownloadFooter'
 import CardzipLoader from '../components/CardzipLoader'
@@ -28,6 +29,7 @@ export default function ShopProductDetailsPage({ shopSlug, shopProductSlug, onNa
         if (!active) return
         setProduct(result.data?.product || null)
         setShop(result.data?.shop || null)
+        if (result.data?.product) recordProductInteraction(result.data.product, 'view')
         const images = result.data?.product?.images?.length
           ? result.data.product.images
           : result.data?.product?.imageUrl ? [result.data.product.imageUrl] : []

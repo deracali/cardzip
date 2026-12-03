@@ -183,7 +183,7 @@ export default function BillHistoryPage({ onNavigate }) {
                     <span className="item-title">{entry.serviceName}</span>
                     <span className="item-sub">{entry.category}</span>
                   </td>
-                  <td className="date-txt">{formatDate(entry.createdAt)}</td>
+                  <td className="date-txt bill-history-date">{formatDate(entry.createdAt)}</td>
                   <td className="price-txt">{formatNaira(entry.amount)}</td>
                   <td>
                     <span className={`status-pill ${entry.status === 'completed' ? 'successful' : entry.status}`}>{entry.status === 'completed' ? 'SUCCESSFUL' : entry.status.toUpperCase()}</span>

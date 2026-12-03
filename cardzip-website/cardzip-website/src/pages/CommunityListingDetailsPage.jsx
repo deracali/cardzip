@@ -175,7 +175,7 @@ export default function CommunityListingDetailsPage({ listingId, onNavigate, use
               {images[selectedImage]
                 ? <img src={images[selectedImage]} alt={`${listing.title}, photo ${selectedImage + 1}`} />
                 : <span>No product photo</span>}
-              {listing.isPromoted && <span className="community-promoted-badge"><Megaphone size={13} /> PROMOTED</span>}
+              {listing.isPromoted && <span className="community-promoted-badge"><Megaphone size={13} /> TOP PRODUCT</span>}
               {listing.isSold && <span className="community-detail-sold">SOLD</span>}
             </div>
             {images.length > 1 && <div className="community-detail-thumbnails" aria-label="Choose a product photo">

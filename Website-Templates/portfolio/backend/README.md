@@ -2,6 +2,8 @@
 
 Express API for client accounts, portfolio review requests, and administrator review workflows.
 
+The Next.js portal uses this API for account authentication, review requests, and admin dashboards. The Vite portal remains a separate browser-local demo and does not share this API's database.
+
 ## Configure and run
 
 Copy `.env.example` to `.env`, then set the MongoDB URI, a unique `JWT_SECRET` of at least 32 characters, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. Run `npm install` and `npm run dev`. The API listens on port `5700` by default.

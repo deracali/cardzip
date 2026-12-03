@@ -19,7 +19,7 @@ const portalPaths: Record<MarketRole, string> = {
 const loginPaths: Record<MarketRole, string> = {
   client: "/login",
   vendor: "/login",
-  admin: "/admin/login",
+  admin: "/login",
 };
 
 export default function PortalDashboard({ role }: { role: MarketRole }) {

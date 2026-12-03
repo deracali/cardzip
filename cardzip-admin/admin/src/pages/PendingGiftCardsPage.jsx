@@ -6,11 +6,7 @@ import CardzipLoader from '../components/CardzipLoader'
 
 const naira = (amount) => `₦${Number(amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-async function copyGiftCardImages(imageUrls) {
-  if (!navigator.clipboard?.write || !window.ClipboardItem) {
-    throw new Error('This browser does not support copying images to the clipboard.')
-  }
-
+async function createGiftCardImageBlob(imageUrls) {
   const images = await Promise.all(imageUrls.map(async (url) => {
     const response = await fetch(url, { mode: 'cors', credentials: 'omit' })
     if (!response.ok) throw new Error('Could not retrieve a gift-card image.')
@@ -44,16 +40,27 @@ async function copyGiftCardImages(imageUrls) {
       top += sizes[index].height + gap
     })
 
-    const png = await new Promise((resolve, reject) => {
+    return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {
         if (blob) resolve(blob)
         else reject(new Error('Could not encode the images for copying.'))
       }, 'image/png')
     })
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
   } finally {
     images.forEach((image) => image.close())
   }
+}
+
+function copyGiftCardImages(imageUrls) {
+  if (!window.isSecureContext) {
+    throw new Error('Copying images requires a secure HTTPS connection.')
+  }
+  if (!navigator.clipboard?.write || !window.ClipboardItem) {
+    throw new Error('This browser does not support copying images to the clipboard.')
+  }
+
+  const imageBlob = createGiftCardImageBlob(imageUrls)
+  return navigator.clipboard.write([new window.ClipboardItem({ 'image/png': imageBlob })])
 }
 
 export default function PendingGiftCardsPage() {
@@ -223,9 +230,11 @@ export default function PendingGiftCardsPage() {
                   <small>Prefilled from the customer’s catalog rate. You may adjust it after checking the card. Approval credits the final payout to the customer’s wallet and the displayed 2% reward to their referrer.</small>
                 </label>
                 <div className="decline-box">
-                  <label htmlFor="decline-reason">Reason for rejection:</label>
-                  <input id="decline-reason" type="text" maxLength="500" required aria-invalid={!declineReason.trim()} aria-describedby={!declineReason.trim() ? 'decline-reason-required' : undefined} placeholder="Explain why this trade is being rejected" value={declineReason} onChange={(event) => setDeclineReason(event.target.value)} />
-                  {!declineReason.trim() && <small id="decline-reason-required" className="pending-gc-required-note" role="status">A rejection reason is required. Enter a reason to enable Reject.</small>}
+                  <label htmlFor="decline-reason">Failure reason (required):</label>
+                  <textarea id="decline-reason" maxLength="500" required aria-invalid={!declineReason.trim()} aria-describedby="decline-reason-help" placeholder="Explain why this trade is being marked as failed" value={declineReason} onChange={(event) => setDeclineReason(event.target.value)} />
+                  <small id="decline-reason-help" className={!declineReason.trim() ? 'pending-gc-required-note' : ''} role={!declineReason.trim() ? 'status' : undefined}>
+                    {declineReason.trim() ? 'This reason is saved with the failed trade and shown to the customer.' : 'Enter a reason to enable Mark as failed.'}
+                  </small>
                 </div>
                 <p role="note">Approval credits the final naira payout to the customer’s Cardzip wallet. It does not initiate a bank transfer.</p>
                 {reviewError && <p className="wallet-notice error" role="alert">{reviewError}</p>}
@@ -235,7 +244,7 @@ export default function PendingGiftCardsPage() {
                     {savingAction === 'successful' ? 'Approving…' : 'Approve and credit wallet'}
                   </button>
                   <button type="button" className="btn-decline" disabled={savingAction !== null || !declineReason.trim()} onClick={() => { setReviewError(''); setConfirmingReject(true) }}>
-                    <XCircle size={16} /> Reject trade
+                    <XCircle size={16} /> Mark as failed
                   </button>
                 </div>
               </div>
@@ -248,18 +257,18 @@ export default function PendingGiftCardsPage() {
         <div className="modal-backdrop pending-gc-confirm-backdrop" role="presentation">
           <div className="modal-content pending-gc-confirm" role="dialog" aria-modal="true" aria-labelledby="reject-confirm-title" aria-describedby="reject-confirm-description">
             <div className="modal-header">
-              <h3 id="reject-confirm-title">Confirm gift-card rejection</h3>
-              <button type="button" className="btn-close" disabled={savingAction !== null} onClick={() => { setConfirmingReject(false); setReviewError('') }} aria-label="Cancel rejection"><X size={18} /></button>
+              <h3 id="reject-confirm-title">Confirm gift-card failure</h3>
+              <button type="button" className="btn-close" disabled={savingAction !== null} onClick={() => { setConfirmingReject(false); setReviewError('') }} aria-label="Cancel failure"><X size={18} /></button>
             </div>
             <div className="pending-gc-confirm-body">
-              <p id="reject-confirm-description">Reject the {selectedCard.type} trade from {selectedCard.user?.name || selectedCard.user?.email || 'this customer'}?</p>
-              <p className="pending-gc-confirm-reason"><strong>Reason:</strong> {declineReason.trim()}</p>
+              <p id="reject-confirm-description">Mark the {selectedCard.type} trade from {selectedCard.user?.name || selectedCard.user?.email || 'this customer'} as failed?</p>
+              <p className="pending-gc-confirm-reason"><strong>Failure reason:</strong> {declineReason.trim()}</p>
               {reviewError && <p className="wallet-notice error" role="alert">{reviewError}</p>}
               <div className="pending-gc-confirm-actions">
                 <button type="button" className="pending-gc-cancel" disabled={savingAction !== null} onClick={() => { setConfirmingReject(false); setReviewError('') }}>Cancel</button>
                 <button type="button" className="btn-decline" disabled={savingAction !== null} onClick={() => reviewCard('failed')}>
                   {savingAction === 'failed' ? <LoaderCircle size={16} className="pending-gc-spinner" /> : <XCircle size={16} />}
-                  {savingAction === 'failed' ? 'Rejecting…' : 'Confirm rejection'}
+                  {savingAction === 'failed' ? 'Marking failed…' : 'Confirm failure'}
                 </button>
               </div>
             </div>

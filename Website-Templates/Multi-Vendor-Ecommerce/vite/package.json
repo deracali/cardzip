@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test": "node --test src/services/marketplaceApi.test.js",
     "lint": "eslint .",
     "preview": "vite preview",
     "docs:buyer-guide": "node scripts/generate-buyer-guide.mjs"

@@ -6,6 +6,14 @@ export interface MarketUser {
   email: string;
   role: MarketRole;
   vendorStatus: "pending" | "approved" | "rejected" | null;
+  accountStatus?: "active" | "suspended";
+  application?: {
+    shopName: string;
+    category: string;
+    location: string;
+    story: string;
+    website: string;
+  };
 }
 
 export interface MarketSession {
@@ -24,6 +32,30 @@ export interface MarketProduct {
   seller: string;
   stock: number;
   status: string;
+  rating?: number;
+  reviewCount?: number;
+}
+
+export interface MarketProductReview {
+  id: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  verifiedPurchase: boolean;
+}
+
+export interface MarketProductReviews {
+  rating?: number;
+  reviewCount: number;
+  reviews: MarketProductReview[];
+}
+
+export interface MarketReviewEligibility {
+  canReview: boolean;
+  hasPurchased: boolean;
+  hasDeliveredOrder: boolean;
+  alreadyReviewed: boolean;
 }
 
 export interface MarketOrder {
@@ -63,6 +95,7 @@ export interface MarketDashboard {
   orders: MarketOrder[];
   products?: MarketProduct[];
   vendors?: MarketUser[];
+  users?: MarketUser[];
   metrics?: {
     customers: number;
     vendors: number;
@@ -130,10 +163,22 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
 export const marketplaceApi = {
   login: (body: { email: string; password: string; expectedRole?: MarketRole }) =>
     request<MarketSession>("/auth/login", { method: "POST", body, token: null }),
-  signup: (body: { name: string; email: string; password: string; role: "client" | "vendor" }) =>
+  signup: (body: {
+    name: string;
+    email: string;
+    password: string;
+    role: "client" | "vendor";
+    application?: NonNullable<MarketUser["application"]>;
+  }) =>
     request<MarketSession>("/auth/signup", { method: "POST", body, token: null }),
   me: () => request<{ user: MarketUser }>("/auth/me"),
   products: () => request<{ products: MarketProduct[] }>("/products", { token: null }),
+  productReviews: (productId: string) =>
+    request<MarketProductReviews>(`/products/${encodeURIComponent(productId)}/reviews`, { token: null }),
+  productReviewEligibility: (productId: string) =>
+    request<MarketReviewEligibility>(`/client/products/${encodeURIComponent(productId)}/review-eligibility`),
+  createProductReview: (productId: string, body: { rating: number; comment: string }) =>
+    request<{ review: MarketProductReview }>(`/client/products/${encodeURIComponent(productId)}/reviews`, { method: "POST", body }),
   paymentProviders: () => request<{ currency: string; providers: MarketPaymentProvider[] }>("/payments/providers", { token: null }),
   clientDashboard: () => request<MarketDashboard>("/client/dashboard"),
   createOrder: (body: {
@@ -159,6 +204,8 @@ export const marketplaceApi = {
   adminDashboard: () => request<MarketDashboard>("/admin/dashboard"),
   updateVendorStatus: (vendorId: string, status: "approved" | "rejected") =>
     request<{ vendor: MarketUser }>(`/admin/vendors/${encodeURIComponent(vendorId)}`, { method: "PATCH", body: { status } }),
+  updateAccountStatus: (userId: string, status: "active" | "suspended") =>
+    request<{ user: MarketUser }>(`/admin/users/${encodeURIComponent(userId)}/status`, { method: "PATCH", body: { status } }),
   updateOrderStatus: (orderId: string, status: string) =>
     request<{ order: MarketOrder }>(`/admin/orders/${encodeURIComponent(orderId)}`, { method: "PATCH", body: { status } }),
 };
