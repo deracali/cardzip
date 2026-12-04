@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Check, CheckCircle2, ChevronDown, FileText, ShieldCheck, UploadCloud, X, XCircle } from 'lucide-react'
+import { ArrowUpRight, Check, CheckCircle2, ChevronDown, FileText, Globe2, ShieldCheck, UploadCloud, X, XCircle } from 'lucide-react'
 import { userApi } from '../services/api'
 import { mergeGiftCardTrades, subscribeToGiftCardTradeChanges } from '../services/giftCardRealtime'
 import CardzipLoader from '../components/CardzipLoader'
@@ -42,6 +42,172 @@ const getGiftCardLogo = (card) => {
   return domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=128` : card.logo
 }
 
+const normalizeCountryName = (country) => String(country || '')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .trim()
+  .toUpperCase()
+  .replace(/[^A-Z0-9]/g, '')
+
+const getGiftCardCountryName = (country) => String(country || '').split('/')[0].trim()
+
+const countryCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW EU'.split(' ')
+const countryFlagAliases = {
+  USA: 'us', US: 'us', USD: 'us', UNITEDSTATES: 'us', UNITEDSTATESOFAMERICA: 'us',
+  UK: 'gb', GBP: 'gb', UNITEDKINGDOM: 'gb', GREATBRITAIN: 'gb',
+  EUR: 'eu', EU: 'eu', EUROPE: 'eu', EUROPEANUNION: 'eu',
+  CANADA: 'ca', CAD: 'ca', AUSTRALIA: 'au', AUD: 'au',
+  MEXICO: 'mx', MX: 'mx', MXN: 'mx', SWITZERLAND: 'ch', CHF: 'ch',
+  BRAZIL: 'br', BR: 'br', BRL: 'br', NEWZEALAND: 'nz', NZD: 'nz',
+  JPY: 'jp', KRW: 'kr', SGD: 'sg', DKK: 'dk', SAR: 'sa', HKD: 'hk',
+  ZAR: 'za', NOK: 'no', TWD: 'tw', PLN: 'pl', COP: 'co', CZK: 'cz',
+  ILS: 'il', HUF: 'hu', AED: 'ae', CNY: 'cn', INR: 'in', IDR: 'id',
+  THB: 'th', PHP: 'ph', TRY: 'tr', RUB: 'ru', NGN: 'ng',
+  MYR: 'my', MYS: 'my',
+  JAPAN: 'jp', KOREA: 'kr', SOUTHKOREA: 'kr', SINGAPORE: 'sg',
+  SWEDEN: 'se', DENMARK: 'dk', SAUDIARABIA: 'sa', HONGKONG: 'hk',
+  SOUTHAFRICA: 'za', NORWAY: 'no', TAIWAN: 'tw', POLAND: 'pl',
+  COLOMBIA: 'co', CZECHIA: 'cz', ISRAEL: 'il', HUNGARY: 'hu',
+  SPAIN: 'es', FRANCE: 'fr', GERMANY: 'de',
+  AUSTRIA: 'at', BELGIUM: 'be', FINLAND: 'fi', GREECE: 'gr',
+  INDIA: 'in', INDONESIA: 'id', IRELAND: 'ie', ITALY: 'it',
+  LUXEMBOURG: 'lu', MALAYSIA: 'my', NETHERLANDS: 'nl',
+  PHILIPPINES: 'ph', PORTUGAL: 'pt', ROMANIA: 'ro', SLOVAKIA: 'sk',
+  THAILAND: 'th', TURKEY: 'tr', UNITEDARABEMIRATES: 'ae',
+}
+const countryNameToFlagCode = new Map(Object.entries(countryFlagAliases))
+const countryDisplayNames = typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
+  ? new Intl.DisplayNames(['en'], { type: 'region' })
+  : null
+if (typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function') {
+  countryCodes.forEach((code) => {
+    const name = countryDisplayNames.of(code)
+    if (name) countryNameToFlagCode.set(normalizeCountryName(name), code.toLowerCase())
+  })
+}
+
+const getGiftCardCountryLabel = (country) => {
+  const baseCountry = getGiftCardCountryName(country)
+  const normalized = normalizeCountryName(baseCountry)
+  const code = countryNameToFlagCode.get(normalized) || (/^[A-Z]{2}$/.test(normalized) ? normalized.toLowerCase() : '')
+  if (code && countryDisplayNames) return countryDisplayNames.of(code.toUpperCase()) || baseCountry
+  return baseCountry
+}
+
+const getCountryFlag = (country) => {
+  const normalized = normalizeCountryName(getGiftCardCountryName(country))
+  const code = countryNameToFlagCode.get(normalized) || (/^[A-Z]{2}$/.test(normalized) ? normalized.toLowerCase() : '')
+  return code
+    ? <img className="gift-card-country-flag" src={`https://flagcdn.com/w80/${code}.png`} alt="" />
+    : <Globe2 size={16} aria-hidden="true" />
+}
+
+const getGiftCardRateForAmount = (rates = [], country, requestedAmount, requestedCardType) => {
+  const countryRates = rates.filter((rate) => (
+    getGiftCardCountryName(rate.country).toLowerCase() === String(country || '').trim().toLowerCase()
+  ))
+  if (!countryRates.length) return null
+  const getRateType = (rate) => {
+    const category = String(rate.country || '').split('/').slice(1).join('/').toLowerCase()
+    if (/\bphysical\b/.test(category)) return 'physical'
+    if (/\bcode\b|\bdigital\b/.test(category)) return 'digital'
+    if (/\ball\b/.test(category)) return 'all'
+    return 'general'
+  }
+  const preferredType = /physical/i.test(requestedCardType) ? 'physical' : 'digital'
+  const preferredRates = countryRates.filter((rate) => getRateType(rate) === preferredType)
+  if (!preferredRates.length) return null
+  if (!Number.isFinite(requestedAmount) || requestedAmount <= 0) return preferredRates[0]
+
+  const matches = preferredRates.map((rate, index) => {
+    const category = String(rate.country || '').split('/').slice(1).join('/')
+    const rules = []
+    for (const match of category.matchAll(/(\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*~\s*(\d+(?:\.\d+)?)\s*\)/g)) {
+      rules.push({ multiple: Number(match[1]), min: Number(match[2]), max: Number(match[3]) })
+    }
+    for (const match of category.matchAll(/(\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*\+\s*\)/g)) {
+      rules.push({ multiple: Number(match[1]), min: Number(match[2]), max: Number.POSITIVE_INFINITY })
+    }
+    for (const match of category.matchAll(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/g)) {
+      rules.push({ multiple: 1, min: Number(match[1]), max: Number(match[2]) })
+    }
+    for (const match of category.matchAll(/fixed\s*\(([^)]*)\)/gi)) {
+      for (const value of match[1].matchAll(/\d+(?:\.\d+)?/g)) {
+        const amount = Number(value[0])
+        rules.push({ multiple: 1, min: amount, max: amount })
+      }
+    }
+    for (const match of category.matchAll(/(?:^|[,;])\s*(\d+(?:\.\d+)?)\s*(?=[,;)]|$)/g)) {
+      const value = Number(match[1])
+      rules.push({ multiple: 1, min: value, max: value })
+    }
+    const hasMatchingRule = rules.some(({ multiple, min, max }) => {
+      if (requestedAmount < min || requestedAmount > max || multiple <= 0) return false
+      return Math.abs((requestedAmount - min) / multiple - Math.round((requestedAmount - min) / multiple)) < 1e-8
+    })
+    if (rules.length && !hasMatchingRule) return null
+    const matchingRules = rules.filter(({ multiple, min, max }) => (
+      requestedAmount >= min
+      && requestedAmount <= max
+      && multiple > 0
+      && Math.abs((requestedAmount - min) / multiple - Math.round((requestedAmount - min) / multiple)) < 1e-8
+    )).sort((left, right) => (
+      right.multiple - left.multiple
+      || left.min - right.min
+      || (left.max - left.min) - (right.max - right.min)
+    ))
+    return {
+      rate,
+      index,
+      rule: matchingRules[0],
+      hasAmountTier: /\bmultiple\b|\brange\b/i.test(category),
+    }
+  }).filter(Boolean)
+
+  const tierMatches = matches.filter((match) => match.hasAmountTier)
+  const candidates = tierMatches.length ? tierMatches : matches
+  const comparePhysicalRules = (left, right) => {
+    const leftRule = left.rule
+    const rightRule = right.rule
+    const leftWidth = leftRule ? leftRule.max - leftRule.min : Number.POSITIVE_INFINITY
+    const rightWidth = rightRule ? rightRule.max - rightRule.min : Number.POSITIVE_INFINITY
+    const leftBoundary = requestedAmount === leftRule?.max ? 2 : requestedAmount === leftRule?.min ? 0 : 1
+    const rightBoundary = requestedAmount === rightRule?.max ? 2 : requestedAmount === rightRule?.min ? 0 : 1
+
+    return (rightRule?.multiple || 0) - (leftRule?.multiple || 0)
+      || (leftRule?.min || 0) - (rightRule?.min || 0)
+      || rightBoundary - leftBoundary
+      || (leftBoundary === 0 ? rightWidth - leftWidth : leftWidth - rightWidth)
+      || left.index - right.index
+  }
+  const compareDigitalRules = (left, right) => (
+    (right.rule?.multiple || 0) - (left.rule?.multiple || 0)
+    || left.index - right.index
+  )
+  candidates.sort((left, right) => (
+    preferredType === 'physical'
+      ? comparePhysicalRules(left, right)
+      : preferredType === 'digital' ? compareDigitalRules(left, right) : left.index - right.index
+  ))
+  return candidates[0]?.rate || null
+}
+
+const getGiftCardCountryOptions = (types = []) => {
+  const countries = new Map()
+  types.forEach((type) => {
+    const country = getGiftCardCountryName(type.country)
+    const label = getGiftCardCountryLabel(country)
+    if (country && !countries.has(label.toLowerCase())) {
+      countries.set(label.toLowerCase(), {
+        value: country,
+        label,
+        icon: getCountryFlag(country),
+      })
+    }
+  })
+  return [...countries.values()]
+}
+
 function GiftCardSelect({ label, value, options, onChange, disabled = false }) {
   const menuRef = useRef(null)
   const searchRef = useRef(null)
@@ -65,7 +231,7 @@ function GiftCardSelect({ label, value, options, onChange, disabled = false }) {
   }, [])
 
   useEffect(() => {
-    if (open) searchRef.current?.focus()
+    if (open && !window.matchMedia('(max-width: 760px)').matches) searchRef.current?.focus()
   }, [open])
 
   return (
@@ -73,7 +239,7 @@ function GiftCardSelect({ label, value, options, onChange, disabled = false }) {
       <button
         type="button"
         className={`gift-card-select-button ${open ? 'open' : ''}`}
-        aria-label={label}
+        aria-label={selectedOption?.label ? `${label}: ${selectedOption.label}` : label}
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={disabled}
@@ -86,11 +252,24 @@ function GiftCardSelect({ label, value, options, onChange, disabled = false }) {
           }
         }}
       >
-        <span>{selectedOption?.label || 'No options available'}</span>
+        <span className="gift-card-select-value">
+          {selectedOption?.icon && <span className="gift-card-select-leading">{selectedOption.icon}</span>}
+          <span className="gift-card-select-label">{selectedOption?.label || 'No options available'}</span>
+        </span>
         <ChevronDown size={16} className="gift-card-select-icon" aria-hidden="true" />
       </button>
       {open && (
-        <div className="gift-card-select-menu" role="group" aria-label={label}>
+        <>
+          <button
+            type="button"
+            className="gift-card-select-backdrop"
+            aria-label={`Close ${label.toLowerCase()} selection`}
+            onClick={() => {
+              setOpen(false)
+              setSearch('')
+            }}
+          />
+          <div className="gift-card-select-menu" role="group" aria-label={label}>
           <input
             ref={searchRef}
             type="search"
@@ -111,6 +290,7 @@ function GiftCardSelect({ label, value, options, onChange, disabled = false }) {
               key={option.value}
               type="button"
               className={`gift-card-select-option ${option.value === value ? 'selected' : ''}`}
+              aria-label={option.label}
               aria-pressed={option.value === value}
               onClick={() => {
                 onChange(option.value)
@@ -118,10 +298,12 @@ function GiftCardSelect({ label, value, options, onChange, disabled = false }) {
                 setSearch('')
               }}
             >
-              {option.label}
+              {option.icon && <span className="gift-card-select-leading">{option.icon}</span>}
+              <span>{option.label}</span>
             </button>
           )) : <span className="gift-card-select-empty">No matching options</span>}
-        </div>
+          </div>
+        </>
       )}
     </div>
   )
@@ -133,7 +315,7 @@ export default function GiftCardTradePage({ onNavigate }) {
   const [selectedBrand, setSelectedBrand] = useState('')
   const [region, setRegion] = useState('')
   const [cardType, setCardType] = useState('Physical card')
-  const [amount, setAmount] = useState('100.00')
+  const [amount, setAmount] = useState('')
   const [image, setImage] = useState(null)
   const [trades, setTrades] = useState([])
   const [trackerError, setTrackerError] = useState('')
@@ -151,7 +333,7 @@ export default function GiftCardTradePage({ onNavigate }) {
         const cards = catalog.data || []
         setGiftCards(cards)
         setSelectedBrand(cards[0]?._id || '')
-        setRegion(cards[0]?.types?.[0]?.country || '')
+        setRegion(getGiftCardCountryName(cards[0]?.types?.[0]?.country || ''))
       })
       .catch((requestError) => { if (active) setCatalogError(requestError.message) })
       .finally(() => { if (active) setCatalogLoading(false) })
@@ -169,9 +351,9 @@ export default function GiftCardTradePage({ onNavigate }) {
   ), [])
 
   const selectedCard = giftCards.find((card) => card._id === selectedBrand)
-  const selectedType = selectedCard?.types?.find((type) => type.country === region)
   const latestTrade = trades[0] || null
   const parsedAmount = Number(amount)
+  const selectedType = getGiftCardRateForAmount(selectedCard?.types, region, parsedAmount, cardType)
   const estimatedPayout = selectedType && Number.isFinite(parsedAmount) && parsedAmount > 0
     ? Math.round(parsedAmount * Number(selectedType.rate) * 100) / 100
     : 0
@@ -179,7 +361,7 @@ export default function GiftCardTradePage({ onNavigate }) {
   const selectBrand = (brandId) => {
     const card = giftCards.find((item) => item._id === brandId)
     setSelectedBrand(brandId)
-    setRegion(card?.types?.[0]?.country || '')
+    setRegion(getGiftCardCountryName(card?.types?.[0]?.country || ''))
   }
 
   const handleSubmit = async (event) => {
@@ -254,25 +436,22 @@ export default function GiftCardTradePage({ onNavigate }) {
             {catalogLoading && <p role="status"><CardzipLoader compact label="Loading available gift cards" /></p>}
             {catalogError && <p className="wallet-notice error" role="alert">{catalogError}</p>}
             {!catalogLoading && !catalogError && giftCards.length === 0 && <p className="wallet-notice error" role="status">No gift cards are currently available. Please try again later.</p>}
-            <div className="brand-selector-grid">
-              {giftCards.map((b) => {
-                const logo = getGiftCardLogo(b)
-                return (
-                  <button
-                    type="button"
-                    key={b._id}
-                    className={`brand-btn ${selectedBrand === b._id ? 'selected' : ''}`}
-                    onClick={() => selectBrand(b._id)}
-                  >
-                    {logo && !unavailableLogos.includes(b._id)
-                      ? <img src={logo} alt={`${b.name} logo`} className="brand-emoji" onError={() => setUnavailableLogos((current) => [...current, b._id])} />
-                      : <span className="brand-emoji brand-initials" aria-hidden="true">{b.name.slice(0, 2).toUpperCase()}</span>}
-                    <span className="brand-name">{b.name}</span>
-                    {selectedBrand === b._id && <Check size={14} className="check-icon" />}
-                  </button>
-                )
+            <GiftCardSelect
+              label="Gift card"
+              value={selectedBrand}
+              options={giftCards.map((card) => {
+                const logo = getGiftCardLogo(card)
+                return {
+                  value: card._id,
+                  label: card.name,
+                  icon: logo && !unavailableLogos.includes(card._id)
+                    ? <img src={logo} alt="" onError={() => setUnavailableLogos((current) => current.includes(card._id) ? current : [...current, card._id])} />
+                    : <span className="gift-card-select-initials" aria-hidden="true">{card.name.slice(0, 2).toUpperCase()}</span>,
+                }
               })}
-            </div>
+              onChange={selectBrand}
+              disabled={!giftCards.length}
+            />
 
             {/* Selects Row */}
             <div className="form-two-col">
@@ -281,10 +460,7 @@ export default function GiftCardTradePage({ onNavigate }) {
                 <GiftCardSelect
                   label="Card region"
                   value={region}
-                  options={(selectedCard?.types || []).map((type) => ({
-                    value: type.country,
-                    label: `${type.country} (${type.currency})`,
-                  }))}
+                  options={getGiftCardCountryOptions(selectedCard?.types)}
                   onChange={setRegion}
                   disabled={!selectedCard?.types?.length}
                 />
@@ -292,36 +468,47 @@ export default function GiftCardTradePage({ onNavigate }) {
 
               <div className="form-field">
                 <label className="field-label">Card type</label>
-                <GiftCardSelect
-                  label="Card type"
-                  value={cardType}
-                  options={[
-                    { value: 'Physical card', label: 'Physical card' },
-                    { value: 'E-code / Digital', label: 'E-code / Digital' },
-                  ]}
-                  onChange={setCardType}
-                />
+                <div className="gift-card-type-toggle" role="group" aria-label="Gift card type">
+                  {['Physical card', 'E-code / Digital'].map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      className={`gift-card-type-option ${cardType === option ? 'selected' : ''}`}
+                      aria-pressed={cardType === option}
+                      onClick={() => setCardType(option)}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
             {/* Amount Field */}
             <div className="form-field">
-              <label className="field-label">Card amount ({selectedType?.currency || '—'})</label>
-              <input
+              <label className="field-label" htmlFor="gift-card-amount">Enter the amount on your gift card</label>
+              <div className="gift-card-amount-control">
+                <span aria-hidden="true">{selectedType?.currency || '—'}</span>
+                <input
+                  id="gift-card-amount"
                   type="number"
                   min="1"
                   step="0.01"
-                  className="text-input"
+                  inputMode="decimal"
                   value={amount}
+                  placeholder="e.g. 100"
+                  aria-label={`Enter gift card amount in ${selectedType?.currency || 'selected currency'}`}
                   onChange={(e) => setAmount(e.target.value)}
                 />
-                <span className="field-hint">
-                  {selectedType ? <>
-                    Estimated payout: <strong>₦{estimatedPayout.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
-                    <br />Rate: ₦{Number(selectedType.rate).toLocaleString('en-NG')} per {selectedType.currency}. Final payout is confirmed after review.
-                  </> : 'Select a region with an active rate to calculate your payout.'}
-                </span>
               </div>
+              <span className="field-hint">
+                Type the value printed on your card.{' '}
+                {selectedType ? <>
+                  Estimated payout: <strong>₦{estimatedPayout.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                  <br />Rate: ₦{Number(selectedType.rate).toLocaleString('en-NG')} per {selectedType.currency}. Final payout is confirmed after review.
+                </> : 'Select a region with an active rate to calculate your payout.'}
+              </span>
+            </div>
 
               <label className="field-label">Upload card & receipt</label>
               <label className="dropzone-box">

@@ -12,7 +12,6 @@ Pressable,
   TouchableOpacity,
   ScrollView,
   type HostInstance,
-  type ScrollViewInstance,
   type TextInputInstance,
   useWindowDimensions,
   Platform, } from 'react-native';
@@ -28,17 +27,262 @@ import { getGiftCardLogoUrls } from '../../../utils/giftCardLogos';
 import FeedbackModal from '../components/FeedbackModal';
 import KeyboardAwareScrollView from '../../../components/KeyboardAwareScrollView';
 
+const normalizeCountryName = (country: string) => country
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .trim()
+  .toUpperCase()
+  .replace(/[^A-Z0-9]/g, '');
+
+const getGiftCardCountryName = (country: string) => country.split('/')[0].trim();
+
+const countryCodes = [
+  'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ',
+  'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS',
+  'BT', 'BV', 'BW', 'BY', 'BZ', 'CA', 'CC', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN',
+  'CO', 'CR', 'CU', 'CV', 'CW', 'CX', 'CY', 'CZ', 'DE', 'DJ', 'DK', 'DM', 'DO', 'DZ', 'EC', 'EE',
+  'EG', 'EH', 'ER', 'ES', 'ET', 'FI', 'FJ', 'FK', 'FM', 'FO', 'FR', 'GA', 'GB', 'GD', 'GE', 'GF',
+  'GG', 'GH', 'GI', 'GL', 'GM', 'GN', 'GP', 'GQ', 'GR', 'GS', 'GT', 'GU', 'GW', 'GY', 'HK', 'HM',
+  'HN', 'HR', 'HT', 'HU', 'ID', 'IE', 'IL', 'IM', 'IN', 'IO', 'IQ', 'IR', 'IS', 'IT', 'JE', 'JM',
+  'JO', 'JP', 'KE', 'KG', 'KH', 'KI', 'KM', 'KN', 'KP', 'KR', 'KW', 'KY', 'KZ', 'LA', 'LB', 'LC',
+  'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV', 'LY', 'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MH', 'MK',
+  'ML', 'MM', 'MN', 'MO', 'MP', 'MQ', 'MR', 'MS', 'MT', 'MU', 'MV', 'MW', 'MX', 'MY', 'MZ', 'NA',
+  'NC', 'NE', 'NF', 'NG', 'NI', 'NL', 'NO', 'NP', 'NR', 'NU', 'NZ', 'OM', 'PA', 'PE', 'PF', 'PG',
+  'PH', 'PK', 'PL', 'PM', 'PN', 'PR', 'PS', 'PT', 'PW', 'PY', 'QA', 'RE', 'RO', 'RS', 'RU', 'RW',
+  'SA', 'SB', 'SC', 'SD', 'SE', 'SG', 'SH', 'SI', 'SJ', 'SK', 'SL', 'SM', 'SN', 'SO', 'SR', 'SS',
+  'ST', 'SV', 'SX', 'SY', 'SZ', 'TC', 'TD', 'TF', 'TG', 'TH', 'TJ', 'TK', 'TL', 'TM', 'TN', 'TO',
+  'TR', 'TT', 'TV', 'TW', 'TZ', 'UA', 'UG', 'UM', 'US', 'UY', 'UZ', 'VA', 'VC', 'VE', 'VG', 'VI',
+  'VN', 'VU', 'WF', 'WS', 'XK', 'YE', 'YT', 'ZA', 'ZM', 'ZW', 'EU',
+];
+
+const countryFlagAliases: Record<string, string> = {
+  UNITEDSTATES: 'us', UNITEDSTATESOFAMERICA: 'us', USA: 'us', US: 'us', USD: 'us',
+  UNITEDKINGDOM: 'gb', GREATBRITAIN: 'gb', UK: 'gb', GBP: 'gb',
+  CANADA: 'ca', CAN: 'ca', CAD: 'ca',
+  AUSTRALIA: 'au', AUS: 'au', AUD: 'au',
+  MEXICO: 'mx', MEX: 'mx', MX: 'mx', MXN: 'mx',
+  SWITZERLAND: 'ch', CHE: 'ch', CHF: 'ch',
+  BRAZIL: 'br', BRA: 'br', BR: 'br', BRL: 'br',
+  NEWZEALAND: 'nz', NZL: 'nz', NZD: 'nz',
+  JAPAN: 'jp', JPN: 'jp', JPY: 'jp',
+  GERMANY: 'de', DEU: 'de',
+  AUSTRIA: 'at', AUT: 'at',
+  BELGIUM: 'be', BEL: 'be',
+  FINLAND: 'fi', FIN: 'fi',
+  GREECE: 'gr', GRC: 'gr',
+  INDIA: 'in', IND: 'in', INR: 'in',
+  INDONESIA: 'id', IDN: 'id', IDR: 'id',
+  IRELAND: 'ie', IRL: 'ie',
+  ITALY: 'it', ITA: 'it',
+  LUXEMBOURG: 'lu', LUX: 'lu',
+  MALAYSIA: 'my', MYS: 'my', MYR: 'my',
+  NETHERLANDS: 'nl', NLD: 'nl',
+  PHILIPPINES: 'ph', PHL: 'ph', PHP: 'ph',
+  PORTUGAL: 'pt', PRT: 'pt',
+  ROMANIA: 'ro', ROU: 'ro',
+  SLOVAKIA: 'sk', SVK: 'sk',
+  THAILAND: 'th', THA: 'th', THB: 'th',
+  TURKEY: 'tr', TUR: 'tr', TRY: 'tr',
+  UNITEDARABEMIRATES: 'ae', UAE: 'ae', ARE: 'ae', AED: 'ae',
+  SWEDEN: 'se', SWE: 'se',
+  SPAIN: 'es', ESP: 'es',
+  FRANCE: 'fr', FRA: 'fr',
+  EUROPE: 'eu', EUROPEANUNION: 'eu', EUR: 'eu',
+  KOREA: 'kr', SOUTHKOREA: 'kr', KOR: 'kr', KRW: 'kr',
+  SINGAPORE: 'sg', SGP: 'sg', SGD: 'sg',
+  DENMARK: 'dk', DNK: 'dk', DKK: 'dk',
+  SAUDIARABIA: 'sa', SAU: 'sa', SAR: 'sa',
+  HONGKONG: 'hk', HKG: 'hk', HKD: 'hk',
+  SOUTHAFRICA: 'za', ZAF: 'za', ZAR: 'za',
+  NORWAY: 'no', NOR: 'no', NOK: 'no',
+  TAIWAN: 'tw', TWN: 'tw', TWD: 'tw',
+  POLAND: 'pl', POL: 'pl', PLN: 'pl',
+  COLOMBIA: 'co', COL: 'co', COP: 'co',
+  CZECHIA: 'cz', CZE: 'cz', CZK: 'cz',
+  ISRAEL: 'il', ISR: 'il', ILS: 'il',
+  HUNGARY: 'hu', HUN: 'hu', HUF: 'hu',
+};
+
+const countryNamesToFlagCodes: Record<string, string> = { ...countryFlagAliases };
+const countryDisplayNames = typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
+  ? new Intl.DisplayNames(['en'], { type: 'region' })
+  : null;
+if (countryDisplayNames) {
+  countryCodes.forEach((code) => {
+    const name = countryDisplayNames.of(code);
+    if (name) countryNamesToFlagCodes[normalizeCountryName(name)] = code.toLowerCase();
+  });
+}
+
+const countryLabelAliases: Record<string, string> = {
+  USA: 'United States', US: 'United States', USD: 'United States', UNITEDSTATES: 'United States',
+  UK: 'United Kingdom', GBP: 'United Kingdom', UNITEDKINGDOM: 'United Kingdom',
+  EUR: 'Europe', EU: 'Europe', EUROPE: 'Europe', EUROPEANUNION: 'Europe',
+  CAD: 'Canada', CAN: 'Canada', AUD: 'Australia', AUS: 'Australia',
+  MX: 'Mexico', MXN: 'Mexico', MEX: 'Mexico', CHF: 'Switzerland', CHE: 'Switzerland',
+  BR: 'Brazil', BRL: 'Brazil', BRA: 'Brazil', NZD: 'New Zealand', NZL: 'New Zealand',
+  JPY: 'Japan', JPN: 'Japan', KRW: 'South Korea', KOR: 'South Korea',
+  SGD: 'Singapore', SGP: 'Singapore', DKK: 'Denmark', DNK: 'Denmark',
+  SAR: 'Saudi Arabia', SAU: 'Saudi Arabia', HKD: 'Hong Kong', HKG: 'Hong Kong',
+  ZAR: 'South Africa', ZAF: 'South Africa', NOK: 'Norway', NOR: 'Norway',
+  TWD: 'Taiwan', TWN: 'Taiwan', PLN: 'Poland', POL: 'Poland',
+  COP: 'Colombia', COL: 'Colombia', CZK: 'Czechia', CZE: 'Czechia',
+  ILS: 'Israel', ISR: 'Israel', HUF: 'Hungary', HUN: 'Hungary',
+  MYR: 'Malaysia', MYS: 'Malaysia', TRY: 'Turkey', TUR: 'Turkey',
+  THB: 'Thailand', THA: 'Thailand', PHP: 'Philippines', PHL: 'Philippines',
+  INR: 'India', IND: 'India', IDR: 'Indonesia', IDN: 'Indonesia',
+  AED: 'United Arab Emirates', UAE: 'United Arab Emirates', ARE: 'United Arab Emirates',
+};
+
+const getGiftCardCountryLabel = (country: string) => {
+  const baseCountry = getGiftCardCountryName(country);
+  const normalized = normalizeCountryName(baseCountry);
+  if (countryLabelAliases[normalized]) return countryLabelAliases[normalized];
+  const code = countryNamesToFlagCodes[normalized]
+    ?? (/^[A-Z]{2}$/.test(normalized) ? normalized.toLowerCase() : '');
+  return (code && countryDisplayNames?.of(code.toUpperCase())) || baseCountry;
+};
+
+const getCountryFlagUrl = (country: string) => {
+  const normalized = normalizeCountryName(getGiftCardCountryName(country));
+  const code = countryNamesToFlagCodes[normalized]
+    ?? (/^[A-Z]{2}$/.test(normalized) ? normalized.toLowerCase() : '');
+  return code ? `https://flagcdn.com/w80/${code}.png` : '';
+};
+
+const renderCountryFlag = (country: string) => {
+  const flagUrl = getCountryFlagUrl(country);
+  return flagUrl
+    ? <Image source={{ uri: flagUrl }} style={styles.countryFlagIcon} />
+    : (
+      <View style={styles.countryFlagPlaceholder}>
+        <Feather name="globe" size={14} color="#82918B" />
+      </View>
+    );
+};
+
+type GiftCardAmountRule = { multiple: number; min: number; max: number };
+type GiftCardRate = { country: string; currency: string; rate: number };
+
+const getGiftCardAmountRules = (country: string): GiftCardAmountRule[] => {
+  const category = country.split('/').slice(1).join('/').trim();
+  if (!category) return [];
+
+  const rules: GiftCardAmountRule[] = [];
+  const boundedMultiples = /(\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*~\s*(\d+(?:\.\d+)?)\s*\)/g;
+  for (const match of category.matchAll(boundedMultiples)) {
+    rules.push({ multiple: Number(match[1]), min: Number(match[2]), max: Number(match[3]) });
+  }
+  const openMultiples = /(\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*\+\s*\)/g;
+  for (const match of category.matchAll(openMultiples)) {
+    rules.push({ multiple: Number(match[1]), min: Number(match[2]), max: Number.POSITIVE_INFINITY });
+  }
+  const ranges = /(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/g;
+  for (const match of category.matchAll(ranges)) {
+    rules.push({ multiple: 1, min: Number(match[1]), max: Number(match[2]) });
+  }
+  const fixedValues = /fixed\s*\(([^)]*)\)/gi;
+  for (const match of category.matchAll(fixedValues)) {
+    for (const value of match[1].matchAll(/\d+(?:\.\d+)?/g)) {
+      const amount = Number(value[0]);
+      rules.push({ multiple: 1, min: amount, max: amount });
+    }
+  }
+  const exactValues = /(?:^|[,;])\s*(\d+(?:\.\d+)?)\s*(?=[,;)]|$)/g;
+  for (const match of category.matchAll(exactValues)) {
+    const value = Number(match[1]);
+    rules.push({ multiple: 1, min: value, max: value });
+  }
+
+  if (rules.length) return rules;
+  const directMultiple = category.match(/multiple\s+(\d+(?:\.\d+)?)/i);
+  if (!directMultiple) return [];
+  const multiple = Number(directMultiple[1]);
+  return [{ multiple, min: multiple, max: Number.POSITIVE_INFINITY }];
+};
+
+const getGiftCardRateForAmount = (
+  rates: GiftCardRate[],
+  country: string,
+  requestedAmount: number,
+  requestedCardType: 'Physical card' | 'E-code / Digital',
+): GiftCardRate | undefined => {
+  const countryRates = rates.filter((rate) => (
+    getGiftCardCountryName(rate.country).toLowerCase() === country.trim().toLowerCase()
+  ));
+  if (!countryRates.length) return undefined;
+  const rateType = (rate: GiftCardRate) => {
+    const category = rate.country.split('/').slice(1).join('/').toLowerCase();
+    if (/\bphysical\b/.test(category)) return 'physical';
+    if (/\bcode\b|\bdigital\b/.test(category)) return 'digital';
+    if (/\ball\b/.test(category)) return 'all';
+    return 'general';
+  };
+  const preferredType = requestedCardType === 'Physical card' ? 'physical' : 'digital';
+  const preferredRates = countryRates.filter((rate) => rateType(rate) === preferredType);
+  if (!preferredRates.length) return undefined;
+  if (!Number.isFinite(requestedAmount) || requestedAmount <= 0) return preferredRates[0];
+
+  const matches = preferredRates.map((rate, index) => {
+    const rules = getGiftCardAmountRules(rate.country);
+    const matchingRules = rules.filter((rule) => {
+      if (requestedAmount < rule.min || requestedAmount > rule.max || rule.multiple <= 0) return false;
+      const steps = (requestedAmount - rule.min) / rule.multiple;
+      return Math.abs(steps - Math.round(steps)) < 1e-8;
+    });
+    if (rules.length && !matchingRules.length) return null;
+    const category = rate.country.split('/').slice(1).join('/');
+    matchingRules.sort((left, right) => (
+      right.multiple - left.multiple
+      || left.min - right.min
+      || (left.max - left.min) - (right.max - right.min)
+    ));
+    return {
+      rate,
+      index,
+      rule: matchingRules[0],
+      hasAmountTier: /\bmultiple\b|\brange\b/i.test(category),
+    };
+  }).filter((match): match is NonNullable<typeof match> => match !== null);
+
+  const tierMatches = matches.filter((match) => match.hasAmountTier);
+  const candidates = tierMatches.length ? tierMatches : matches;
+  const comparePhysicalRules = (left: typeof matches[number], right: typeof matches[number]) => {
+    const leftRule = left.rule;
+    const rightRule = right.rule;
+    const leftWidth = leftRule ? leftRule.max - leftRule.min : Number.POSITIVE_INFINITY;
+    const rightWidth = rightRule ? rightRule.max - rightRule.min : Number.POSITIVE_INFINITY;
+    const leftBoundary = requestedAmount === leftRule?.max ? 2 : requestedAmount === leftRule?.min ? 0 : 1;
+    const rightBoundary = requestedAmount === rightRule?.max ? 2 : requestedAmount === rightRule?.min ? 0 : 1;
+
+    return (rightRule?.multiple || 0) - (leftRule?.multiple || 0)
+      || (leftRule?.min || 0) - (rightRule?.min || 0)
+      || rightBoundary - leftBoundary
+      || (leftBoundary === 0 ? rightWidth - leftWidth : leftWidth - rightWidth)
+      || left.index - right.index;
+  };
+  const compareDigitalRules = (left: typeof matches[number], right: typeof matches[number]) => (
+    (right.rule?.multiple || 0) - (left.rule?.multiple || 0)
+    || left.index - right.index
+  );
+  candidates.sort((left, right) => (
+    preferredType === 'physical'
+      ? comparePhysicalRules(left, right)
+      : preferredType === 'digital' ? compareDigitalRules(left, right) : left.index - right.index
+  ));
+  return candidates[0]?.rate;
+};
+
 export default function TradeCardsScreen() {
   const { width, height } = useWindowDimensions();
   const params = useLocalSearchParams<{ cardId?: string; cardName?: string; tradeSpeed?: string }>();
   const dispatch = useAppDispatch();
-  const { catalog, catalogLoading, submittingTrade } = useAppSelector((state) => state.giftCards);
+  const { catalog, catalogLoading, catalogError, submittingTrade } = useAppSelector((state) => state.giftCards);
   const token = useAppSelector((state) => state.auth.token);
 
   // Dynamic scaling factors relative to standard 375x812 mobile screen
   const scale = (size: number) => (width / 375) * size;
   const verticalScale = (size: number) => (height / 812) * size;
-  const cardCarouselInterval = width * 0.58 + scale(12);
 
   // Slider State
   const minVal = 0;
@@ -57,7 +301,6 @@ export default function TradeCardsScreen() {
   const [pickedImages, setPickedImages] = useState<ImagePicker.ImagePickerAsset[]>([]);
   const [feedback, setFeedback] = useState<{ title: string; message: string; tone?: 'success' | 'error' | 'info' } | null>(null);
   const sliderViewRef = useRef<HostInstance>(null);
-  const cardCarouselRef = useRef<ScrollViewInstance>(null);
   const amountInputRef = useRef<TextInputInstance>(null);
   const [sliderWidth, setSliderWidth] = useState(0);
   const [sliderLeft, setSliderLeft] = useState(0);
@@ -69,11 +312,20 @@ export default function TradeCardsScreen() {
       ? catalog.filter((card) => `${card.name} ${card.category}`.toLowerCase().includes(query))
       : catalog;
   }, [cardSearch, catalog]);
-  const selectedRate = selectedCard?.types.find((rate) => rate.country === selectedRegion) ?? selectedCard?.types[0];
+  const selectedRate = selectedCard
+    ? getGiftCardRateForAmount(selectedCard.types, selectedRegion, cardAmount, cardType)
+    : undefined;
   const filteredRegions = useMemo(() => {
     const query = regionSearch.trim().toLowerCase();
-    return (selectedCard?.types ?? []).filter((rate) => (
-      !query || `${rate.country} ${rate.currency}`.toLowerCase().includes(query)
+    const countries = new Map<string, string>();
+    (selectedCard?.types ?? []).forEach((rate) => {
+      const country = getGiftCardCountryName(rate.country);
+      if (country && !countries.has(country.toLowerCase())) countries.set(country.toLowerCase(), country);
+    });
+    return [...countries.values()].filter((country) => (
+      !query
+      || country.toLowerCase().includes(query)
+      || getGiftCardCountryLabel(country).toLowerCase().includes(query)
     ));
   }, [regionSearch, selectedCard]);
   const routeSelectionKey = `${params.cardId ?? ''}:${params.cardName ?? ''}`;
@@ -91,7 +343,7 @@ export default function TradeCardsScreen() {
   if (requestedCardIndex >= 0 && routeSelectionKey !== appliedRouteSelectionKey) {
     setAppliedRouteSelectionKey(routeSelectionKey);
     setActiveCardIndex(requestedCardIndex);
-    setSelectedRegion(catalog[requestedCardIndex]?.types[0]?.country ?? '');
+    setSelectedRegion(getGiftCardCountryName(catalog[requestedCardIndex]?.types[0]?.country ?? ''));
   }
 
   if (params.tradeSpeed !== lastTradeSpeedParam) {
@@ -102,26 +354,21 @@ export default function TradeCardsScreen() {
   }
 
   useEffect(() => {
-    if (catalog.length === 0 && !catalogLoading) dispatch(fetchGiftCards({ page: 1 }));
+    if (catalog.length === 0 && !catalogLoading) dispatch(fetchGiftCards({ page: 1, limit: 50 }));
   }, [catalog.length, catalogLoading, dispatch]);
 
   useEffect(() => {
-    const selectedIndex = catalog.findIndex((card) => card.id === params.cardId || card.name === params.cardName);
-    if (selectedIndex >= 0) {
-      requestAnimationFrame(() => {
-        cardCarouselRef.current?.scrollTo({
-          x: selectedIndex * cardCarouselInterval,
-          animated: false,
-        });
-      });
+    const countries = selectedCard?.types.map((rate) => getGiftCardCountryName(rate.country)) ?? [];
+    if (!countries.some((country) => country.toLowerCase() === selectedRegion.toLowerCase())) {
+      setSelectedRegion(countries[0] ?? '');
     }
-  }, [cardCarouselInterval, catalog, params.cardId, params.cardName]);
+  }, [selectedCard, selectedRegion]);
 
   const ratePerUnit = selectedRate?.rate ?? 0;
   const calculatedNaira = cardAmount * ratePerUnit;
   const selectCard = (index: number) => {
     setActiveCardIndex(index);
-    setSelectedRegion(catalog[index]?.types[0]?.country ?? '');
+    setSelectedRegion(getGiftCardCountryName(catalog[index]?.types[0]?.country ?? ''));
   };
 
   // Calculate percentage filled for the gradient slider track
@@ -157,12 +404,12 @@ export default function TradeCardsScreen() {
 
     try {
       await dispatch(submitGiftCardTrade({
-        type: `${selectedCard.name} · ${selectedRate.country} · ${cardType}`,
+        type: `${selectedCard.name} · ${selectedRegion} · ${cardType}`,
         amount: cardAmount,
         currency: selectedRate.currency,
         token,
         catalogCardId: selectedCard.id,
-        region: selectedRate.country,
+        region: selectedRegion,
         cardType,
         ngnAmount: calculatedNaira,
         exchangeRate: selectedRate.rate,
@@ -297,7 +544,7 @@ export default function TradeCardsScreen() {
           {catalogLoading && catalog.length === 0 ? (
             <ActivityIndicator color="#00B856" />
           ) : catalog.length === 0 ? (
-            <Text style={styles.emptyText}>No gift cards are available.</Text>
+            <Text style={styles.emptyText}>{catalogError || 'No gift cards are available.'}</Text>
           ) : (
             <TouchableOpacity
               accessibilityRole="button"
@@ -314,7 +561,7 @@ export default function TradeCardsScreen() {
                   {selectedCard?.name ?? 'Choose a gift card'}
                 </Text>
                 <Text style={[styles.cardPickerRate, { fontSize: scale(12) }]}>
-                  {selectedRate ? `${selectedRate.country} · ${selectedRate.currency}` : 'Choose a region below'}
+                  {selectedRate ? `${selectedRegion} · ${selectedRate.currency}` : 'Choose a country and amount'}
                 </Text>
               </View>
               <Feather name="chevron-down" size={scale(20)} color="#52615A" />
@@ -322,68 +569,6 @@ export default function TradeCardsScreen() {
           )}
           <Text style={[styles.cardPickerHint, { fontSize: scale(11) }]}>Tap to choose the gift card you want to trade.</Text>
         </View>
-
-        {catalog.length > 0 && (
-          <View style={[styles.carouselSection, { marginBottom: verticalScale(12) }]}>
-            <Text style={[styles.carouselHint, { fontSize: scale(11) }]}>Or swipe through the cards and tap one to select it.</Text>
-            <ScrollView
-              ref={cardCarouselRef}
-              horizontal
-              snapToInterval={cardCarouselInterval}
-              decelerationRate="fast"
-              disableIntervalMomentum
-              showsHorizontalScrollIndicator={false}
-              onScroll={(event) => {
-                const slide = Math.round(event.nativeEvent.contentOffset.x / cardCarouselInterval);
-                if (slide !== activeCardIndex && slide >= 0 && slide < catalog.length) selectCard(slide);
-              }}
-              scrollEventThrottle={16}
-              contentContainerStyle={{ gap: scale(12) }}
-            >
-              {catalog.map((card, index) => (
-                <TouchableOpacity
-                  key={card.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: index === activeCardIndex }}
-                  activeOpacity={0.85}
-                  onPress={() => {
-                    selectCard(index);
-                    cardCarouselRef.current?.scrollTo({
-                      x: index * cardCarouselInterval,
-                      animated: true,
-                    });
-                  }}
-                >
-                  <LinearGradient
-                    colors={[card.color, '#1C1E21', '#121315']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[
-                      styles.cardItem,
-                      index === activeCardIndex && styles.cardItemSelected,
-                      { width: width * 0.58, height: verticalScale(105), borderRadius: scale(16), padding: scale(14) },
-                    ]}
-                  >
-                    {renderCardLogo(card)}
-                    <View>
-                      <Text style={[styles.cardTitle, { fontSize: scale(12) }]}>
-                        {card.name}
-                      </Text>
-                      {card.popular && (
-                        <View style={styles.hotBadge}>
-                          <Text style={[styles.hotBadgeText, { fontSize: scale(10) }]}>POPULAR</Text>
-                        </View>
-                      )}
-                    </View>
-                  </LinearGradient>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-            <Text style={[styles.carouselPosition, { fontSize: scale(10) }]}>
-              {activeCardIndex + 1} of {catalog.length} cards
-            </Text>
-          </View>
-        )}
 
         <View style={[styles.selectionCard, { padding: scale(15), borderRadius: scale(18), marginBottom: verticalScale(14) }]}>
           <View style={styles.selectionHeader}>
@@ -393,17 +578,26 @@ export default function TradeCardsScreen() {
           {selectedCard?.types.length ? (
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={`Choose card region. Current region: ${selectedRate?.country ?? 'none'}`}
+              accessibilityLabel={`Choose card region. Current region: ${getGiftCardCountryLabel(selectedRegion) || 'none'}`}
               accessibilityState={{ expanded: regionPickerVisible }}
               onPress={() => setRegionPickerVisible(true)}
               style={[styles.regionDropdown, { minHeight: scale(46), borderRadius: scale(10), paddingHorizontal: scale(12) }]}
             >
+              {renderCountryFlag(selectedRegion)}
               <Text style={[styles.regionDropdownText, { fontSize: scale(12) }]}>
-                {selectedRate ? `${selectedRate.country} · ${selectedRate.currency}` : 'Choose a region'}
+                {selectedRegion ? getGiftCardCountryLabel(selectedRegion) : 'Choose a country'}
               </Text>
               <Feather name="chevron-down" size={scale(17)} color="#52615A" />
             </TouchableOpacity>
-          ) : <Text style={[styles.selectionHint, { fontSize: scale(11) }]}>Choose a gift card with available regions.</Text>}
+          ) : (
+            <View style={styles.regionUnavailable}>
+              {catalogLoading ? <ActivityIndicator color="#00B856" /> : (
+                <Text style={[styles.selectionHint, { fontSize: scale(11) }]}>
+                  {catalogError || (selectedCard ? 'No countries are available for this gift card.' : 'Choose a gift card to view its countries.')}
+                </Text>
+              )}
+            </View>
+          )}
 
           <View style={styles.selectionDivider} />
           <View style={styles.selectionHeader}>
@@ -441,22 +635,25 @@ export default function TradeCardsScreen() {
           </View>
 
           {/* Amount Display / Input Box */}
-          <View style={[styles.amountInputBox, { minHeight: scale(78), borderRadius: scale(12), marginVertical: verticalScale(14) }]}>
+          <View style={[styles.amountInputBox, { borderRadius: scale(12), marginVertical: verticalScale(14) }]}>
             <View style={styles.amountInputCopy}>
-              <Text style={[styles.inputLabel, { fontSize: scale(12) }]}>Card value ({selectedRate?.currency ?? '—'})</Text>
+              <Text style={[styles.inputLabel, { fontSize: scale(12) }]}>Enter the amount on your gift card</Text>
+              <Text style={[styles.amountInputHint, { fontSize: scale(10) }]}>Type the value printed on your card.</Text>
             </View>
             <View style={styles.currencyRow}>
               <Text style={[styles.dollarSymbol, { fontSize: scale(12) }]}>{selectedRate?.currency ?? '—'}</Text>
               <TextInput
                 ref={amountInputRef}
-                value={String(cardAmount)}
+                value={cardAmount > 0 ? String(cardAmount) : ''}
                 onChangeText={(val) => {
                   const parsed = parseInt(val.replace(/[^0-9]/g, ''), 10);
                   setCardAmount(isNaN(parsed) ? 0 : parsed);
                 }}
                 keyboardType="number-pad"
                 selectTextOnFocus
-                accessibilityLabel={`Card value in ${selectedRate?.currency ?? 'selected currency'}`}
+                accessibilityLabel={`Enter gift card amount in ${selectedRate?.currency ?? 'selected currency'}`}
+                placeholder="e.g. 100"
+                placeholderTextColor="#94A3B8"
                 style={[styles.numericInput, { fontSize: scale(18) }]}
               />
             </View>
@@ -583,11 +780,8 @@ export default function TradeCardsScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
         >
-        <Pressable style={styles.regionPickerBackdrop} onPress={closeRegionPicker}>
-          <Pressable
-            style={[styles.regionPickerModal, { maxHeight: height * 0.72 }]}
-            onPress={(event) => event.stopPropagation()}
-          >
+        <Pressable style={styles.regionPickerBackdrop} onPress={closeRegionPicker} />
+        <View style={[styles.regionPickerModal, { height: Math.min(height * 0.64, 520) }]}>
             <ScrollView
               style={styles.regionPickerContent}
               contentContainerStyle={styles.regionPickerContentContainer}
@@ -597,8 +791,8 @@ export default function TradeCardsScreen() {
             >
             <View style={styles.cardPickerModalHeader}>
               <View>
-                <Text style={[styles.cardPickerModalTitle, { fontSize: scale(17) }]}>Choose card region</Text>
-                <Text style={[styles.cardPickerHint, { fontSize: scale(11) }]}>Search by country or currency.</Text>
+                <Text style={[styles.cardPickerModalTitle, { fontSize: scale(17) }]}>Choose country</Text>
+                <Text style={[styles.cardPickerHint, { fontSize: scale(11) }]}>Rates update when you enter an amount.</Text>
               </View>
               <TouchableOpacity
                 accessibilityRole="button"
@@ -612,14 +806,13 @@ export default function TradeCardsScreen() {
             <View style={styles.cardPickerSearch}>
               <Feather name="search" size={18} color="#82918B" />
               <TextInput
-                accessibilityLabel="Search card regions"
+                accessibilityLabel="Search countries"
                 value={regionSearch}
                 onChangeText={setRegionSearch}
-                placeholder="Search countries or currencies"
+                placeholder="Search countries"
                 placeholderTextColor="#82918B"
                 style={styles.cardPickerSearchInput}
                 returnKeyType="search"
-                autoFocus
               />
               {regionSearch.length > 0 && (
                 <TouchableOpacity
@@ -632,29 +825,30 @@ export default function TradeCardsScreen() {
                 </TouchableOpacity>
               )}
             </View>
-              {filteredRegions.length ? filteredRegions.map((rate) => {
-                const isSelected = selectedRate?.country === rate.country;
+              {filteredRegions.length ? filteredRegions.map((country) => {
+                const isSelected = selectedRegion.toLowerCase() === country.toLowerCase();
                 return (
                   <TouchableOpacity
-                    key={`${rate.country}-${rate.currency}`}
+                    key={country}
                     accessibilityRole="button"
+                    accessibilityLabel={`Select ${getGiftCardCountryLabel(country)}`}
                     accessibilityState={{ selected: isSelected }}
                     onPress={() => {
-                      setSelectedRegion(rate.country);
+                      setSelectedRegion(country);
                       closeRegionPicker();
                     }}
                     style={[styles.regionOption, isSelected && styles.regionOptionSelected]}
                   >
+                    {renderCountryFlag(country)}
                     <Text style={[styles.selectionOptionText, isSelected && styles.selectionOptionTextSelected]}>
-                      {rate.country} · {rate.currency}
+                      {getGiftCardCountryLabel(country)}
                     </Text>
                     {isSelected && <Feather name="check" size={16} color="#087A4C" />}
                   </TouchableOpacity>
                 );
               }) : <Text style={styles.regionEmpty}>No matching regions.</Text>}
             </ScrollView>
-          </Pressable>
-        </Pressable>
+        </View>
         </KeyboardAvoidingView>
       </Modal>
       <Modal
@@ -720,7 +914,6 @@ export default function TradeCardsScreen() {
             </View>
               {filteredCatalog.length ? filteredCatalog.map((card) => {
                 const index = catalog.findIndex((item) => item.id === card.id);
-                const rate = card.types[0];
                 const isSelected = index === activeCardIndex;
                 return (
                   <TouchableOpacity
@@ -731,10 +924,6 @@ export default function TradeCardsScreen() {
                     onPress={() => {
                       selectCard(index);
                       closeCardPicker();
-                      cardCarouselRef.current?.scrollTo({
-                        x: index * cardCarouselInterval,
-                        animated: true,
-                      });
                     }}
                     style={[styles.cardPickerOption, isSelected && styles.cardPickerOptionSelected]}
                   >
@@ -743,9 +932,6 @@ export default function TradeCardsScreen() {
                     </View>
                     <View style={styles.cardPickerCopy}>
                       <Text style={[styles.cardPickerName, { fontSize: scale(14) }]}>{card.name}</Text>
-                      <Text style={[styles.cardPickerRate, { fontSize: scale(12) }]}>
-                        {rate ? `${rate.country} · ${rate.currency}` : 'No active rate'}
-                      </Text>
                     </View>
                     {isSelected && <Ionicons name="checkmark-circle" size={scale(20)} color="#00B856" />}
                   </TouchableOpacity>
@@ -1001,30 +1187,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     borderWidth: 1,
     borderColor: '#D9E2DC',
     backgroundColor: '#FFFFFF',
   },
   regionDropdownText: {
+    flex: 1,
     color: '#213328',
     fontWeight: '700',
   },
   regionPickerBackdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 18,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     backgroundColor: 'rgba(2, 6, 23, 0.52)',
   },
   regionPickerModal: {
-    flex: 1,
+    flexGrow: 0,
+    width: '100%',
     paddingHorizontal: 16,
     paddingTop: 20,
     paddingBottom: 20,
-    borderRadius: 16,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     backgroundColor: '#FFFFFF',
   },
   regionPickerKeyboard: {
     flex: 1,
+    justifyContent: 'flex-end',
   },
   regionPickerContent: {
     flex: 1,
@@ -1037,6 +1230,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: '#E0E8E2',
@@ -1052,6 +1246,21 @@ const styles = StyleSheet.create({
     color: '#82918B',
     fontSize: 12,
     textAlign: 'center',
+  },
+  countryFlagIcon: {
+    width: 28,
+    height: 20,
+    borderRadius: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#D9E2DC',
+  },
+  countryFlagPlaceholder: {
+    width: 28,
+    height: 20,
+    borderRadius: 3,
+    backgroundColor: '#E6ECE8',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   selectionOptions: {
     flexDirection: 'row',
@@ -1081,6 +1290,11 @@ const styles = StyleSheet.create({
   },
   selectionHint: {
     color: '#82918B',
+  },
+  regionUnavailable: {
+    minHeight: 46,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   selectionDivider: {
     height: StyleSheet.hairlineWidth,
@@ -1178,7 +1392,7 @@ const styles = StyleSheet.create({
 
   /* Amount Box */
   amountInputBox: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F8FAFC',
     flexDirection: 'column',
     alignItems: 'stretch',
     justifyContent: 'center',
@@ -1202,9 +1416,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    minHeight: 50,
+    minHeight: 48,
     minWidth: 104,
     justifyContent: 'flex-start',
+    marginTop: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
   },
   dollarSymbol: {
     fontWeight: '800',
@@ -1213,9 +1433,9 @@ const styles = StyleSheet.create({
   numericInput: {
     flex: 1,
     minWidth: 66,
-    minHeight: 50,
+    minHeight: 46,
     paddingVertical: 0,
-    textAlign: 'right',
+    textAlign: 'left',
     fontWeight: '800',
     color: '#12201B',
     marginLeft: 2,

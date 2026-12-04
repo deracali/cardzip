@@ -132,7 +132,7 @@ export default function BillHistoryPage({ onNavigate }) {
           </button>
         </div>
 
-        <div className="stats-row">
+        <div className="stats-row bill-history-stats">
           {stats.map(({ label, value, icon: Icon, tone }) => (
             <div key={label} className={`stat-card reveal stat-card--${tone}`}>
               <Icon size={20} className="green-txt" />

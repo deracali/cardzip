@@ -389,6 +389,11 @@ body *:not(code):not(pre) {
 .gift-card-payout-estimate span { color: #64748b; font-size: 11px; }
 .gift-card-payout-estimate strong { color: #047857; font-size: 22px; }
 .gift-card-payout-estimate small { color: #64748b; font-size: 10px; line-height: 1.4; }
+.gift-card-amount-control { display: flex; min-height: 48px; align-items: center; overflow: hidden; border: 1px solid #cbd5e1; border-radius: 10px; background: #ffffff; transition: border-color 0.2s, box-shadow 0.2s; }
+.gift-card-amount-control:focus-within { border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14); }
+.gift-card-amount-control > span { flex: 0 0 auto; padding-left: 14px; color: #047857; font-size: 12px; font-weight: 800; }
+.gift-card-amount-control input { width: 100%; min-width: 0; min-height: 46px; border: 0; outline: 0; padding: 10px 14px 10px 10px; background: transparent; color: #0b1120; font-size: 15px; font-weight: 700; }
+.gift-card-amount-control input::placeholder { color: #94a3b8; font-weight: 500; opacity: 1; }
 .mobile-gift-card-payout-estimate { display: none; }
 
 .brand-name {
@@ -416,6 +421,29 @@ body *:not(code):not(pre) {
   gap: 6px;
 }
 
+.gift-card-type-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.gift-card-type-option {
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid #dfe7e2;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #ffffff;
+  color: #52615a;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.gift-card-type-option:hover { border-color: #10b981; }
+.gift-card-type-option:focus-visible { outline: 3px solid rgba(16, 185, 129, 0.16); outline-offset: 1px; }
+.gift-card-type-option.selected { border-color: #10b981; background: #ecfdf5; color: #047857; box-shadow: inset 0 0 0 1px #10b981; }
+
 .select-wrapper {
   position: relative;
 }
@@ -423,6 +451,10 @@ body *:not(code):not(pre) {
 .gift-card-select {
   position: relative;
   width: 100%;
+}
+
+.gift-card-select-backdrop {
+  display: none;
 }
 
 .gift-card-select-button {
@@ -446,10 +478,52 @@ body *:not(code):not(pre) {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.gift-card-select-button span {
+.gift-card-select-value {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+}
+
+.gift-card-select-label {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.gift-card-select-leading {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f1f5f2;
+  color: #087a4c;
+}
+
+.gift-card-select-leading img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.gift-card-select-leading .gift-card-country-flag {
+  width: 100%;
+  height: auto;
+  max-height: 18px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.gift-card-select-initials {
+  color: #047857;
+  font-size: 10px;
+  font-weight: 800;
 }
 
 .gift-card-select-button:hover { border-color: #c7d2e1; }
@@ -499,6 +573,9 @@ body *:not(code):not(pre) {
 .gift-card-select-option {
   width: 100%;
   padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -4706,8 +4783,8 @@ textarea:focus {
   }
 
   .form-two-col {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .brand-selector-grid {
@@ -4754,10 +4831,53 @@ textarea:focus {
     padding: 11px 12px;
   }
 
-  .gift-card-select-button span {
+  .gift-card-select-value {
     min-width: 0;
-    overflow-wrap: anywhere;
-    white-space: normal;
+  }
+
+  .gift-card-select-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gift-card-select-backdrop {
+    position: fixed;
+    z-index: 99;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: rgba(8, 15, 13, 0.48);
+  }
+
+  .gift-card-select-menu {
+    position: fixed;
+    z-index: 100;
+    top: auto;
+    right: 12px;
+    bottom: 8px;
+    left: 12px;
+    max-height: min(64dvh, 560px);
+    padding: 16px;
+    border-radius: 20px;
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.24);
+  }
+
+  .gift-card-select-search {
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 24px;
+    font-size: 14px;
+  }
+
+  .gift-card-select-option {
+    min-height: 54px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #edf1f4;
+    border-radius: 0;
+    font-size: 14px;
   }
 }
 
@@ -6105,7 +6225,93 @@ textarea:focus {
 
 @media (max-width: 900px) {
   .stats-row, .selected-order-tracker { grid-template-columns: 1fr; }
+  .bill-history-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .orders-table { display: block; overflow-x: auto; }
+  .bill-history-card .orders-table { display: table; width: 100%; table-layout: fixed; overflow: visible; }
+}
+
+@media (max-width: 600px) {
+  .bill-history-stats .stat-card {
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .bill-history-stats .stat-card > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .bill-history-stats .stat-label {
+    font-size: 9px;
+    line-height: 1.3;
+  }
+
+  .bill-history-stats .stat-val {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  .bill-history-card .orders-table th,
+  .bill-history-card .orders-table td {
+    padding: 10px 6px;
+  }
+
+  .bill-history-card .orders-table th {
+    font-size: 8px;
+  }
+
+  .bill-history-card .orders-table th:first-child,
+  .bill-history-card .orders-table td:first-child {
+    width: 35%;
+  }
+
+  .bill-history-card .orders-table th:nth-child(2),
+  .bill-history-card .orders-table td:nth-child(2) {
+    width: 27%;
+  }
+
+  .bill-history-card .orders-table th:nth-child(3),
+  .bill-history-card .orders-table td:nth-child(3) {
+    width: 20%;
+  }
+
+  .bill-history-card .orders-table th:nth-child(4),
+  .bill-history-card .orders-table td:nth-child(4) {
+    width: 18%;
+  }
+
+  .bill-history-card .bill-history-date {
+    min-width: 0;
+    padding-right: 4px !important;
+    padding-left: 4px !important;
+    font-size: 9px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .bill-history-card .orders-table td:first-child .item-title,
+  .bill-history-card .orders-table td:first-child .item-sub {
+    overflow-wrap: anywhere;
+  }
+
+  .bill-history-card .orders-table td:first-child .item-title {
+    font-size: 10px;
+  }
+
+  .bill-history-card .price-txt {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .bill-history-card .status-pill {
+    padding: 3px 4px;
+    font-size: 7px;
+    white-space: nowrap;
+  }
 }
 
 

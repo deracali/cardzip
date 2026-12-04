@@ -28,7 +28,7 @@ const formatAmount = (amount, currency) => `${Number(amount || 0).toLocaleString
 const getCalculation = (transaction) => {
   switch (transaction.referenceType) {
     case 'gift_card_trade':
-      return `₦60 × ${formatAmount(transaction.basisAmount, transaction.currency)}`
+      return `₦30 × ${formatAmount(transaction.basisAmount, transaction.currency)}`
     case 'seller_digital_sale':
       return `30% of ${formatNaira(transaction.basisAmount)}`
     case 'store_order':
@@ -170,7 +170,7 @@ export default function CompanyTransactionsPage() {
         </article>
       </div>
       <p className="company-transaction-note">
-        Gift-card face values remain in their original currency; profit is calculated as ₦60 per unit. Banner ads, one-time push ads, and community promotions are recorded as company income; website/app sales split 30% to the company and 70% to the seller. Successful Paystack top-ups add ₦50, and wallet maintenance is ₦100 monthly from January 2027 when the wallet has at least ₦100.
+        Gift-card face values remain in their original currency; profit is calculated as ₦30 per unit. Banner ads, one-time push ads, and community promotions are recorded as company income; website/app sales split 30% to the company and 70% to the seller. Successful Paystack top-ups add ₦50, and wallet maintenance is ₦100 monthly from January 2027 when the wallet has at least ₦100.
       </p>
 
       <section className="section-card company-transaction-periods">
