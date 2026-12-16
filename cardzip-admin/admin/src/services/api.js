@@ -53,6 +53,9 @@ export const adminApi = {
   updateStoreOrder: (id, body) => apiRequest(`/store/admin/orders/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
   storeProducts: (query = '') => apiRequest(`/store/admin/products${query}`),
   shops: (query = '') => apiRequest(`/store/admin/shops${query}`),
+  deleteShop: (id) => apiRequest(`/store/admin/shops/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  communityListings: (query = '?status=active&page=1&limit=20') => apiRequest(`/community-market/admin/listings${query}`),
+  deleteCommunityListing: (id) => apiRequest(`/community-market/admin/listings/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   digitalAssetSubmissions: (query = '?status=pending_review&page=1&limit=20') => apiRequest(`/store/admin/digital-assets${query}`),
   reviewDigitalAsset: (id, body) => apiRequest(`/store/admin/digital-assets/${encodeURIComponent(id)}/review`, { method: 'PATCH', body }),
   uploadDigitalAssetSourceCode: (file) => {

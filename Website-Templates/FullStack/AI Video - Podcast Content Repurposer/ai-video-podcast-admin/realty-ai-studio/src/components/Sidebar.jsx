@@ -23,7 +23,12 @@ const navGroups = [
     items: [
       { name: 'Overview', tab: 'Overview', icon: LayoutDashboard },
       { name: 'Tenant Management', tab: 'Tenant Management', icon: Building2, badge: '1.2k' },
+      { name: 'Creator Management', tab: 'Creator Management', icon: Building2 },
+      { name: 'Processing Queue', tab: 'Processing Queue', icon: Server },
+      { name: 'Content Review', tab: 'Content Review', icon: FileText, badge: '3' },
       { name: 'Infrastructure & Usage', tab: 'Infrastructure & Usage', icon: Server },
+      { name: 'Usage & Billing', tab: 'Usage & Billing', icon: CreditCard },
+      { name: 'Model Registry', tab: 'Model Registry', icon: Cpu },
       { name: 'AI Models & Prompts', tab: 'AI Models & Prompts', icon: Cpu, badge: '3' },
       { name: 'Audit Logs', tab: 'Audit Logs', icon: FileText },
       { name: 'Billing & Revenue', tab: 'Billing & Revenue', icon: CreditCard },
@@ -36,6 +41,9 @@ const navGroups = [
       // FIXED: Updated tab value to 'Runbooks' to match App.jsx route switch
       { name: 'Support Runbooks', tab: 'Runbooks', icon: HelpCircle },
       { name: 'API Keys', tab: 'API Keys', icon: Key },
+      { name: 'Integrations', tab: 'Integrations', icon: Layers },
+      { name: 'Audit Log', tab: 'Audit Log', icon: FileText },
+      { name: 'Platform Settings', tab: 'Platform Settings', icon: Settings },
     ]
   }
 ]

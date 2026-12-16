@@ -9,6 +9,7 @@ export default function Header({ onLogout }) {
 
       {/* Right: Global Search & Action Buttons */}
       <div className="header-actions">
+        <button className="agent-signout" type="button" onClick={onLogout}>Sign out</button>
         {/* Search Bar Input */}
         <div className="header-search-container">
           <svg

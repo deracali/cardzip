@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -7,15 +7,19 @@ import {
   SafeAreaView,
   StatusBar,
   Dimensions,
+  TextInput,
   TouchableOpacity,
   Platform,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import {
   Ionicons,
   Feather,
   MaterialCommunityIcons,
   FontAwesome5,
 } from '@expo/vector-icons';
+import { getServicePrices, saveServicePrices } from '../../../services/workspaceStore';
+import { DEFAULT_SERVICE_PRICES, SERVICE_CATALOG } from '../../../services/servicePricing';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -26,9 +30,71 @@ const moderateScale = (size: number, factor = 0.5) =>
   size + (scaleWidth(size) - size) * factor;
 
 export default function IntegrationsChannelsScreen() {
+  const router = useRouter();
   const [selectedCarrier, setSelectedCarrier] = useState('MTN');
+  const [servicePrices, setServicePrices] = useState(() => Object.fromEntries(
+    SERVICE_CATALOG.map(({ label }) => [
+      label,
+      {
+        min: String(DEFAULT_SERVICE_PRICES[label].min),
+        max: String(DEFAULT_SERVICE_PRICES[label].max),
+      },
+    ])
+  ));
+  const [priceSaving, setPriceSaving] = useState(false);
+  const [priceError, setPriceError] = useState('');
+  const [priceSaved, setPriceSaved] = useState('');
 
   const carriers = ['MTN', 'Airtel', 'Verizon', 'AT&T'];
+
+  useEffect(() => {
+    let active = true;
+    getServicePrices().then((prices) => {
+      if (!active) return;
+      setServicePrices(Object.fromEntries(SERVICE_CATALOG.map(({ label }) => [
+        label,
+        {
+          min: prices[label]?.min == null ? '' : String(prices[label].min),
+          max: prices[label]?.max == null ? '' : String(prices[label].max),
+        },
+      ])));
+    }).catch((loadError) => {
+      if (active) setPriceError(loadError instanceof Error ? loadError.message : 'Could not load service prices.');
+    });
+    return () => { active = false; };
+  }, []);
+
+  const savePrices = async () => {
+    const prices: Record<string, { min: number | null; max: number | null }> = {};
+    for (const { label } of SERVICE_CATALOG) {
+      const minText = servicePrices[label].min.trim();
+      const maxText = servicePrices[label].max.trim();
+      if (!minText && !maxText) {
+        prices[label] = { min: null, max: null };
+        continue;
+      }
+      const min = Number(minText);
+      const max = Number(maxText);
+      if (!minText || !maxText || !Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || max < min) {
+        setPriceError(`Enter a valid minimum and maximum for ${label}, or clear both fields.`);
+        setPriceSaved('');
+        return;
+      }
+      prices[label] = { min, max };
+    }
+
+    setPriceSaving(true);
+    setPriceError('');
+    setPriceSaved('');
+    try {
+      await saveServicePrices(prices);
+      setPriceSaved('Service price ranges saved.');
+    } catch (saveError) {
+      setPriceError(saveError instanceof Error ? saveError.message : 'Could not save service prices.');
+    } finally {
+      setPriceSaving(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -283,6 +349,69 @@ export default function IntegrationsChannelsScreen() {
             Set up call forwarding in under 60 seconds
           </Text>
         </View>
+
+        <View style={styles.sectionTitleRow}>
+          <Text style={styles.sectionTitle}>SERVICE PRICE ESTIMATES</Text>
+          <View style={styles.badgeContainer}><Text style={styles.badgeText}>Editable NGN</Text></View>
+        </View>
+        <View style={styles.pricingCard}>
+          <Text style={styles.pricingNote}>These starter ranges are demo estimates, not market-verified prices. Edit them for your business before quoting customers. Clear both values to require a manual quote.</Text>
+          {SERVICE_CATALOG.map(({ label }) => (
+            <View key={label} style={styles.priceRow}>
+              <Text style={styles.priceService}>{label}</Text>
+              <View style={styles.priceInputs}>
+                <TextInput
+                  value={servicePrices[label]?.min || ''}
+                  onChangeText={(value) => {
+                    setPriceSaved('');
+                    setServicePrices((current) => ({ ...current, [label]: { ...current[label], min: value } }));
+                  }}
+                  placeholder="Min ₦"
+                  placeholderTextColor="#737985"
+                  keyboardType="numeric"
+                  style={styles.priceInput}
+                />
+                <Text style={styles.priceRangeDash}>to</Text>
+                <TextInput
+                  value={servicePrices[label]?.max || ''}
+                  onChangeText={(value) => {
+                    setPriceSaved('');
+                    setServicePrices((current) => ({ ...current, [label]: { ...current[label], max: value } }));
+                  }}
+                  placeholder="Max ₦"
+                  placeholderTextColor="#737985"
+                  keyboardType="numeric"
+                  style={styles.priceInput}
+                />
+              </View>
+            </View>
+          ))}
+          {priceError ? <Text style={styles.priceError}>{priceError}</Text> : null}
+          {priceSaved ? <Text style={styles.priceSaved}>{priceSaved}</Text> : null}
+          <TouchableOpacity style={styles.priceSaveButton} disabled={priceSaving} onPress={() => void savePrices()}>
+            <Text style={styles.priceSaveText}>{priceSaving ? 'Saving…' : 'Save service prices'}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.sectionTitleRow}>
+          <Text style={styles.sectionTitle}>WORKSPACE</Text>
+          <View style={styles.badgeContainer}><Text style={styles.badgeText}>Local demo</Text></View>
+        </View>
+        <View style={styles.workspaceLinks}>
+          {[
+            { title: 'AI Dispatch Assistant', subtitle: 'Qualify a request and create a lead', icon: 'sparkles', path: '/assistant' },
+            { title: 'Performance Insights', subtitle: 'Review lead and booking metrics', icon: 'bar-chart-outline', path: '/(main)/(tabs)/insights' },
+            { title: 'Technician Team', subtitle: 'Manage field staff availability', icon: 'people-outline', path: '/(main)/(tabs)/team' },
+            { title: 'Business Profile', subtitle: 'Update contact and service-area details', icon: 'business-outline', path: '/(main)/(tabs)/profile' },
+          ].map((item) => (
+            <TouchableOpacity key={item.title} style={styles.workspaceLink} onPress={() => router.push(item.path as never)} activeOpacity={0.8}>
+              <View style={styles.workspaceLinkIcon}><Ionicons name={item.icon as never} size={scaleWidth(17)} color="#FF9F0A" /></View>
+              <View style={styles.workspaceLinkCopy}><Text style={styles.workspaceLinkTitle}>{item.title}</Text><Text style={styles.workspaceLinkSubtitle}>{item.subtitle}</Text></View>
+              <Ionicons name="chevron-forward" size={scaleWidth(16)} color="#777E89" />
+            </TouchableOpacity>
+          ))}
+          <Text style={styles.workspaceNote}>Demo data is stored in browser localStorage on web and on-device storage in native apps. Integrations are illustrative and do not connect to live phone or messaging providers.</Text>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -297,6 +426,106 @@ const styles = StyleSheet.create({
     paddingHorizontal: scaleWidth(16),
     paddingTop: scaleHeight(12),
     paddingBottom: scaleHeight(40),
+  },
+  workspaceLinks: {
+    backgroundColor: '#16161B',
+    borderRadius: scaleWidth(14),
+    borderWidth: 1,
+    borderColor: '#22222A',
+    paddingHorizontal: scaleWidth(12),
+    marginBottom: scaleHeight(18),
+  },
+  workspaceLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: scaleHeight(13),
+    borderBottomWidth: 1,
+    borderBottomColor: '#282930',
+    gap: scaleWidth(10),
+  },
+  workspaceLinkIcon: {
+    width: scaleWidth(34),
+    height: scaleWidth(34),
+    borderRadius: scaleWidth(9),
+    backgroundColor: 'rgba(245,158,11,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  workspaceLinkCopy: { flex: 1 },
+  workspaceLinkTitle: { color: '#F3F4F6', fontSize: moderateScale(12), fontWeight: '700' },
+  workspaceLinkSubtitle: { color: '#8E949F', fontSize: moderateScale(9.5), marginTop: scaleHeight(3) },
+  workspaceNote: {
+    color: '#6E747E',
+    fontSize: moderateScale(9),
+    lineHeight: scaleHeight(14),
+    paddingVertical: scaleHeight(12),
+  },
+  pricingCard: {
+    backgroundColor: '#16161B',
+    borderRadius: scaleWidth(14),
+    borderWidth: 1,
+    borderColor: '#22222A',
+    padding: scaleWidth(12),
+    marginBottom: scaleHeight(18),
+  },
+  pricingNote: {
+    color: '#8E949F',
+    fontSize: moderateScale(10),
+    lineHeight: scaleHeight(15),
+    marginBottom: scaleHeight(8),
+  },
+  priceRow: {
+    paddingVertical: scaleHeight(9),
+    borderBottomWidth: 1,
+    borderBottomColor: '#282930',
+    gap: scaleHeight(7),
+  },
+  priceService: {
+    color: '#E4E6EA',
+    fontSize: moderateScale(11),
+    fontWeight: '700',
+  },
+  priceInputs: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scaleWidth(8),
+  },
+  priceInput: {
+    flex: 1,
+    height: scaleHeight(38),
+    borderRadius: scaleWidth(8),
+    borderWidth: 1,
+    borderColor: '#30313A',
+    backgroundColor: '#0F1014',
+    color: '#FFF',
+    paddingHorizontal: scaleWidth(10),
+    fontSize: moderateScale(11),
+  },
+  priceRangeDash: {
+    color: '#8E949F',
+    fontSize: moderateScale(10),
+  },
+  priceError: {
+    color: '#FF8585',
+    fontSize: moderateScale(10),
+    marginTop: scaleHeight(8),
+  },
+  priceSaved: {
+    color: '#10B981',
+    fontSize: moderateScale(10),
+    marginTop: scaleHeight(8),
+  },
+  priceSaveButton: {
+    backgroundColor: '#FF9F0A',
+    borderRadius: scaleWidth(8),
+    alignItems: 'center',
+    paddingVertical: scaleHeight(11),
+    marginTop: scaleHeight(12),
+  },
+  priceSaveText: {
+    color: '#111',
+    fontSize: moderateScale(11),
+    fontWeight: '800',
   },
   navHeader: {
     flexDirection: 'row',

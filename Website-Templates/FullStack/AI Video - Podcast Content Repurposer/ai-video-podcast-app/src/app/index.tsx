@@ -10,6 +10,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { getSession } from './(main)/services/storage';
 
 export default function SplashScreen() {
   const router = useRouter();
@@ -36,8 +37,13 @@ export default function SplashScreen() {
 
     // 3. Navigate to Main Application Route after duration
     const timer = setTimeout(() => {
-      router.replace('/(auth)/login');
-    }, 2400);
+      getSession()
+        .then((session) => router.replace(session ? '/(main)/(tabs)/home' : '/(auth)/login'))
+        .catch((error) => {
+          console.error('Unable to restore local session', error);
+          router.replace('/(auth)/login');
+        });
+    }, 900);
 
     return () => clearTimeout(timer);
   }, []);
@@ -59,12 +65,12 @@ export default function SplashScreen() {
       {/* Main Brand Animation */}
       <View style={styles.centerContent}>
         <Animated.View style={[styles.logoBadge, logoAnimatedStyle, { width: scale(72), height: scale(72), borderRadius: scale(18) }]}>
-          <MaterialCommunityIcons name="home-city" size={scale(40)} color="#FFFFFF" />
+          <MaterialCommunityIcons name="movie-open-play" size={scale(40)} color="#111827" />
         </Animated.View>
 
         <Animated.View style={[styles.textContainer, textAnimatedStyle]}>
-          <Text style={[styles.brandTitle, { fontSize: scale(24) }]}>RealtyAI Studio</Text>
-          <Text style={[styles.tagline, { fontSize: scale(13) }]}>Intelligent Real Estate Automation</Text>
+            <Text style={[styles.brandTitle, { fontSize: scale(24) }]}>RemixAI</Text>
+            <Text style={[styles.tagline, { fontSize: scale(13) }]}>Podcast & video content studio</Text>
         </Animated.View>
       </View>
 
@@ -72,7 +78,7 @@ export default function SplashScreen() {
       <Animated.View style={[styles.footer, textAnimatedStyle]}>
         <View style={styles.badgeRow}>
           <View style={styles.activeDot} />
-          <Text style={[styles.footerText, { fontSize: scale(11) }]}>Powered by AI Engine</Text>
+          <Text style={[styles.footerText, { fontSize: scale(11) }]}>Podcast & video studio</Text>
         </View>
       </Animated.View>
     </View>
@@ -90,10 +96,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logoBadge: {
-    backgroundColor: '#0D9488',
+    backgroundColor: '#F59E0B',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#0D9488',
+    shadowColor: '#F59E0B',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4,
     shadowRadius: 16,

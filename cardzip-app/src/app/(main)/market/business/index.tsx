@@ -20,9 +20,11 @@ import {
   createShopApi,
   createShopProductApi,
   deleteShopProductApi,
+  deleteMyShopApi,
   fetchMyShopApi,
   fetchShopsApi,
   uploadShopProductImageApi,
+  updateMyShopApi,
 } from '../../../../services/api/storeApi';
 import type { ShopApplicationPayload, ShopProduct, ShopProfile, ShopType } from '../../../../types/shop';
 import { formatNaira } from '../../../../utils/currency';
@@ -40,10 +42,10 @@ const emptyApplication: ShopApplicationPayload = {
   description: '',
 };
 
-export default function BusinessHubScreen() {
+export default function BusinessHubScreen({ initialMode = 'directory' }: { initialMode?: PageMode }) {
   const router = useRouter();
   const token = useAppSelector((state) => state.auth.token);
-  const [mode, setMode] = useState<PageMode>('directory');
+  const [mode, setMode] = useState<PageMode>(initialMode);
   const [shops, setShops] = useState<ShopProfile[]>([]);
   const [visibleShopCount, setVisibleShopCount] = useState(12);
   const [shop, setShop] = useState<ShopProfile | null>(null);
@@ -63,6 +65,7 @@ export default function BusinessHubScreen() {
   const [productImagesUploading, setProductImagesUploading] = useState(false);
   const [editingShopId, setEditingShopId] = useState('');
   const [editingApplication, setEditingApplication] = useState(false);
+  const [editingApprovedShop, setEditingApprovedShop] = useState(false);
   const [application, setApplication] = useState(emptyApplication);
   const [banner, setBanner] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,14 +126,17 @@ export default function BusinessHubScreen() {
     setSubmitting(true);
     setError('');
     try {
-      const result = await createShopApi(token, application, banner ? {
-        uri: banner.uri,
-        fileName: banner.fileName,
-        mimeType: banner.mimeType,
-      } : undefined, editingShopId || undefined);
+      const result = editingApprovedShop
+        ? await updateMyShopApi(token, application)
+        : await createShopApi(token, application, banner ? {
+          uri: banner.uri,
+          fileName: banner.fileName,
+          mimeType: banner.mimeType,
+        } : undefined, editingShopId || undefined);
       setShop(result.shop);
       setEditingShopId('');
       setEditingApplication(false);
+      setEditingApprovedShop(false);
       setMode('manage');
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not submit your application.');
@@ -174,10 +180,51 @@ export default function BusinessHubScreen() {
 
   const startNewApplication = () => {
     setEditingShopId('');
+    setEditingApprovedShop(false);
     setEditingApplication(true);
     setApplication(emptyApplication);
     setBanner(null);
     setError('');
+  };
+
+  const editApprovedShop = () => {
+    if (!shop) return;
+    setApplication({
+      shopType: shop.shopType,
+      businessName: shop.businessName,
+      address: shop.address,
+      contactPhone: shop.contactPhone,
+      description: shop.description || '',
+    });
+    setBanner(null);
+    setEditingShopId(shop._id);
+    setEditingApprovedShop(true);
+    setEditingApplication(true);
+    setError('');
+  };
+
+  const deleteShop = () => {
+    if (!shop || !token) return;
+    Alert.alert('Delete profile?', `Delete "${shop.businessName}"? Its public page and products will be removed. Existing order and appointment history will be retained.`, [
+      { text: 'Keep profile', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          setSubmitting(true);
+          setError('');
+          void deleteMyShopApi(token)
+            .then(() => {
+              setShop(null);
+              setProducts([]);
+              setEditingApplication(false);
+              setMode('manage');
+            })
+            .catch((requestError: unknown) => setError(requestError instanceof Error ? requestError.message : 'Could not delete your profile.'))
+            .finally(() => setSubmitting(false));
+        },
+      },
+    ]);
   };
 
   const chooseProductImages = async () => {
@@ -301,15 +348,15 @@ export default function BusinessHubScreen() {
       <View style={styles.panelHeading}>
         <Feather name="briefcase" size={20} color="#087A4C" />
         <View style={styles.flexCopy}>
-          <Text style={styles.panelTitle}>{editingShopId ? 'Update your application' : 'Create a profile'}</Text>
-          <Text style={styles.panelDescription}>{editingShopId ? 'Your existing details are prefilled. Update the items mentioned in the review feedback, then resubmit.' : 'Choose Store for product listings or Business for appointments.'}</Text>
+          <Text style={styles.panelTitle}>{editingApprovedShop ? 'Edit your profile' : editingShopId ? 'Update your application' : 'Create a profile'}</Text>
+          <Text style={styles.panelDescription}>{editingApprovedShop ? 'Update the public details for your approved profile.' : editingShopId ? 'Your existing details are prefilled. Update the items mentioned in the review feedback, then resubmit.' : 'Choose Store for product listings or Business for appointments.'}</Text>
         </View>
       </View>
-      {editingShopId && shop?.reviewNote ? <Text style={styles.reviewNote}>Requested changes: {shop.reviewNote}</Text> : null}
-      <View style={styles.typeOptions}>
+      {editingShopId && shop?.reviewNote && !editingApprovedShop ? <Text style={styles.reviewNote}>Requested changes: {shop.reviewNote}</Text> : null}
+      {!editingApprovedShop ? <View style={styles.typeOptions}>
         {renderTypeOption('store', 'Store', 'List products and connect with customers.', 'shopping-bag')}
         {renderTypeOption('business', 'Business', 'Publish appointment times and manage bookings.', 'calendar')}
-      </View>
+      </View> : null}
       <Text style={styles.label}>Business name</Text>
       <TextInput style={styles.input} value={application.businessName} onChangeText={(value) => updateApplication('businessName', value)} maxLength={100} placeholder="Your business name" />
       <Text style={styles.label}>Contact phone</Text>
@@ -319,7 +366,7 @@ export default function BusinessHubScreen() {
       <Text style={styles.label}>About your business (optional · up to 500 characters)</Text>
       <TextInput style={[styles.input, styles.multiline]} value={application.description} onChangeText={(value) => updateApplication('description', value)} maxLength={500} multiline placeholder="What should customers know?" />
       <Text style={styles.descriptionCount}>{application.description?.length || 0}/500</Text>
-      <Text style={styles.label}>Profile logo or banner (optional)</Text>
+      {!editingApprovedShop ? <><Text style={styles.label}>Profile logo or banner (optional)</Text>
       <TouchableOpacity style={styles.uploadButton} onPress={() => void chooseBanner()} accessibilityRole="button" accessibilityLabel="Choose profile logo or banner image">
         {banner ? <Image source={{ uri: banner.uri }} style={styles.bannerPreview} resizeMode="cover" /> : editingShopId && shop?.bannerImage ? <Image source={{ uri: shop.bannerImage }} style={styles.bannerPreview} resizeMode="cover" /> : <View style={styles.uploadIcon}><Feather name="image" size={19} color="#087A4C" /></View>}
         <View style={styles.flexCopy}>
@@ -327,7 +374,7 @@ export default function BusinessHubScreen() {
           <Text style={styles.uploadDescription}>{banner?.fileName || (editingShopId && shop?.bannerImage ? 'Current image retained unless you choose another' : 'JPEG, PNG or WebP · up to 8 MB')}</Text>
         </View>
         <Feather name="upload" size={17} color="#087A4C" />
-      </TouchableOpacity>
+      </TouchableOpacity></> : null}
       <View style={styles.disclosure}>
         <Feather name="info" size={17} color="#976414" />
         <Text style={styles.disclosureText}>Your business address will appear on your public profile.</Text>
@@ -338,7 +385,7 @@ export default function BusinessHubScreen() {
         disabled={submitting || application.businessName.trim().length < 2 || application.address.trim().length < 8 || application.contactPhone.replace(/\D/g, '').length < 7}
         onPress={() => void submitApplication()}
       >
-        {submitting ? <ActivityIndicator color="#FFFFFF" /> : <><Text style={styles.primaryButtonText}>{editingShopId ? 'Resubmit updated application' : 'Submit for review'}</Text><Feather name="arrow-right" size={17} color="#FFFFFF" /></>}
+        {submitting ? <ActivityIndicator color="#FFFFFF" /> : <><Text style={styles.primaryButtonText}>        {editingApprovedShop ? 'Save profile' : editingShopId ? 'Resubmit updated application' : 'Submit for review'}</Text><Feather name="arrow-right" size={17} color="#FFFFFF" /></>}
       </TouchableOpacity>
     </View>
   );
@@ -364,11 +411,14 @@ export default function BusinessHubScreen() {
           <Text style={styles.emptyTitle}>{shop.businessName}</Text>
           <Text style={styles.statusPill}>{shop.status === 'pending' ? 'UNDER REVIEW' : 'CHANGES REQUESTED'}</Text>
           <Text style={styles.emptyDescription}>{shop.status === 'pending' ? 'Your application will be visible after it has been reviewed.' : shop.reviewNote || 'Please contact support for help updating your application.'}</Text>
-          {shop.status === 'rejected' ? <TouchableOpacity style={styles.primaryButton} onPress={() => { setApplication({ shopType: shop.shopType, businessName: shop.businessName, address: shop.address, contactPhone: shop.contactPhone, description: shop.description || '' }); setEditingShopId(shop._id); setEditingApplication(true); setMode('manage'); }}>
+          {shop.status === 'rejected' ? <TouchableOpacity style={styles.primaryButton} onPress={() => { setApplication({ shopType: shop.shopType, businessName: shop.businessName, address: shop.address, contactPhone: shop.contactPhone, description: shop.description || '' }); setEditingShopId(shop._id); setEditingApprovedShop(false); setEditingApplication(true); setMode('manage'); }}>
             <Text style={styles.primaryButtonText}>Correct and resubmit</Text><Feather name="edit-2" size={16} color="#FFFFFF" />
           </TouchableOpacity> : null}
           <TouchableOpacity style={styles.secondaryButton} onPress={startNewApplication}>
             <Text style={styles.secondaryButtonText}>Create another store or business</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.secondaryButton} disabled={submitting} onPress={deleteShop}>
+            <Feather name="trash-2" size={15} color="#A33A31" /><Text style={[styles.secondaryButtonText, { color: '#A33A31' }]}>Delete profile</Text>
           </TouchableOpacity>
         </View>
       );
@@ -386,6 +436,12 @@ export default function BusinessHubScreen() {
             </TouchableOpacity>
             <TouchableOpacity style={styles.secondaryButton} onPress={() => router.push('/(main)/(tabs)/store' as Href)}>
               <Text style={styles.secondaryButtonText}>Go to Store</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.secondaryButton} onPress={editApprovedShop}>
+              <Feather name="edit-2" size={15} color="#087A4C" /><Text style={styles.secondaryButtonText}>Edit store profile</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.secondaryButton} disabled={submitting} onPress={deleteShop}>
+              <Feather name="trash-2" size={15} color="#A33A31" /><Text style={[styles.secondaryButtonText, { color: '#A33A31' }]}>Delete store profile</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.secondaryButton} onPress={startNewApplication}>
               <Text style={styles.secondaryButtonText}>Create another store or business</Text>
@@ -445,7 +501,7 @@ export default function BusinessHubScreen() {
                   onPress={() => router.push(`/(main)/market/shop-product/${encodeURIComponent(product.slug)}?shopSlug=${encodeURIComponent(shop.slug)}` as Href)}
                 >
                   {product.images?.[0] || product.imageUrl
-                    ? <Image source={{ uri: product.images?.[0] || product.imageUrl }} style={styles.productImagePreview} />
+                    ? <Image source={{ uri: product.images?.[0] || product.imageUrl }} style={styles.productImagePreview} resizeMode="contain" />
                     : <View style={[styles.productImagePreview, styles.productPlaceholder]}><Feather name="camera" size={18} color="#8B9A90" /></View>}
                   <View style={styles.productInfo}>
                     <Text style={styles.productName}>{product.name}</Text>
@@ -486,6 +542,12 @@ export default function BusinessHubScreen() {
         </TouchableOpacity>
         <TouchableOpacity style={styles.secondaryButton} onPress={() => void copyPublicPage(shop.slug)}>
           <Feather name="copy" size={15} color="#087A4C" /><Text style={styles.secondaryButtonText}>Copy public business page</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.secondaryButton} onPress={editApprovedShop}>
+          <Feather name="edit-2" size={15} color="#087A4C" /><Text style={styles.secondaryButtonText}>Edit business profile</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.secondaryButton} disabled={submitting} onPress={deleteShop}>
+          <Feather name="trash-2" size={15} color="#A33A31" /><Text style={[styles.secondaryButtonText, { color: '#A33A31' }]}>Delete business profile</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.secondaryButton} onPress={startNewApplication}>
           <Text style={styles.secondaryButtonText}>Create another store or business</Text>

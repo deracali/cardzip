@@ -3,6 +3,7 @@ import { Search, Bell, ChevronDown, Database } from 'lucide-react'
 
 
 export default function Header({
+  onLogout,
   systemStatus = 'All AI Nodes Operational',
   latency = '99.99% - 42ms'
 }) {
@@ -21,6 +22,7 @@ export default function Header({
 
       {/* Right Action Toolbar */}
       <div className="header-actions">
+        <button className="btn-secondary" type="button" onClick={onLogout}>Sign out</button>
         {/* Tenant Selector Dropdown */}
         <div className="tenant-selector">
           <div className="tenant-icon-box">

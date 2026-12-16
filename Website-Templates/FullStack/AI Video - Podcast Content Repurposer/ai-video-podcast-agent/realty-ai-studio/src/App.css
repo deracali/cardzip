@@ -53,6 +53,63 @@ body {
   .dashboard-grid {
     grid-template-columns: 1fr;
   }
+
+  .agent-overview { display: flex; flex-direction: column; gap: 16px; max-width: 1300px; margin: 0 auto; color: #f4f4f5; }
+  .agent-overview > header h1 { margin: 5px 0; font-size: 23px; }
+  .agent-overview > header p { color: #a1a1aa; font-size: 13px; line-height: 1.6; }
+  .agent-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .agent-metric { display: flex; flex-direction: column; gap: 10px; }
+  .agent-metric span { color: #a1a1aa; font-size: 11px; }
+  .agent-metric strong { color: #f4f4f5; font-size: 22px; }
+  .agent-overview-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .agent-overview-heading h2 { margin: 0 0 4px; font-size: 15px; }
+  .agent-overview-heading p { margin: 0; color: #a1a1aa; font-size: 11px; }
+  .agent-live-status { display: flex; align-items: center; gap: 6px; color: #a1a1aa; font-size: 10px; }
+  .agent-live-status i { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+  .agent-overview-list { margin-top: 12px; }
+  .agent-overview-task { display: flex; align-items: center; gap: 10px; min-height: 58px; border-top: 1px solid #27272a; }
+  .agent-overview-task-copy { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+  .agent-overview-task-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  .agent-overview-task-copy span { color: #a1a1aa; font-size: 10px; }
+  .agent-overview-task button { border: 0; border-radius: 7px; padding: 7px 9px; background: #f59e0b; color: #111827; font-size: 10px; font-weight: 800; cursor: pointer; }
+  .agent-overview-empty { color: #a1a1aa; font-size: 12px; }
+  .agent-workspace { display: flex; flex-direction: column; gap: 16px; max-width: 1300px; margin: 0 auto; color: #f4f4f5; }
+  .agent-workspace > header h1 { margin: 5px 0; font-size: 23px; }
+  .agent-workspace > header p, .agent-footnote { color: #a1a1aa; font-size: 13px; line-height: 1.6; }
+  .agent-eyebrow { color: #f59e0b; font-size: 10px; font-weight: 900; letter-spacing: .12em; }
+  .agent-workspace-list { display: grid; gap: 12px; }
+  .agent-workspace-card { padding: 16px; border: 1px solid #27272a; border-radius: 12px; background: #18181b; }
+  .agent-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .agent-card-heading h2, .agent-form h2 { margin: 7px 0 4px; font-size: 15px; }
+  .agent-card-heading p, .agent-form p { margin: 0; color: #a1a1aa; font-size: 12px; line-height: 1.6; }
+  .agent-status { flex: 0 0 auto; color: #fcd34d; background: #78350f55; border-radius: 20px; padding: 5px 9px; font-size: 10px; font-weight: 800; }
+  .agent-approved { color: #6ee7b7; background: #064e3b55; }
+  .agent-paused, .agent-needs-review { color: #fcd34d; background: #78350f55; }
+  .agent-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
+  .agent-actions button, .agent-form button { border: 1px solid #3f3f46; border-radius: 8px; padding: 8px 11px; color: #e4e4e7; background: #09090b; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .agent-actions button.agent-primary, .agent-form button.agent-primary { color: #111827; background: #f59e0b; border-color: #f59e0b; }
+  .agent-form { display: grid; gap: 14px; }
+  .agent-form label { display: grid; gap: 7px; color: #e4e4e7; font-size: 12px; font-weight: 700; }
+  .agent-form textarea, .agent-form input[type="number"], .agent-form select { width: 100%; color: #f4f4f5; background: #09090b; border: 1px solid #3f3f46; border-radius: 8px; padding: 10px; resize: vertical; font: inherit; }
+  .agent-form input[type="range"] { accent-color: #f59e0b; }
+  .agent-form .agent-check { display: flex; flex-direction: row; align-items: center; }
+  .agent-form .agent-check input { accent-color: #f59e0b; }
+  .agent-preview { color: #d4d4d8; background: #09090b; border: 1px solid #3f3f46; border-radius: 8px; padding: 12px; font-size: 12px; line-height: 1.6; }
+  .agent-notice { color: #6ee7b7; font-size: 12px; }
+  .agent-event { display: flex; align-items: flex-start; gap: 12px; }
+  .agent-event strong { font-size: 13px; }
+  .agent-event p { margin: 5px 0 0; color: #a1a1aa; font-size: 11px; }
+  .agent-event-dot { flex: 0 0 auto; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: #f59e0b; }
+  .agent-footnote { font-size: 11px; }
+  .login-field { display: grid; gap: 7px; color: #e4e4e7; font-size: 12px; font-weight: 700; }
+  .login-field input { width: 100%; color: #f4f4f5; background: #09090b; border: 1px solid #3f3f46; border-radius: 8px; padding: 10px 12px; }
+  .login-disclaimer { color: #a1a1aa; font-size: 11px; line-height: 1.6; text-align: center; }
+  .agent-signout { color: #e4e4e7; background: #18181b; border: 1px solid #3f3f46; border-radius: 8px; padding: 8px 11px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .agent-signout:hover { border-color: #f59e0b; }
+  @media (max-width: 768px) {
+    .agent-card-heading { flex-direction: column; }
+    .dashboard-content { padding: 14px; }
+  }
 }
 
 

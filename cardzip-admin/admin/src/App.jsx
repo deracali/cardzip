@@ -31,6 +31,7 @@ const KycReviewsPage = lazy(() => import('./pages/KycReviewsPage'))
 const WhatsAppInboxPage = lazy(() => import('./pages/WhatsAppInboxPage'))
 const SupportInboxPage = lazy(() => import('./pages/SupportInboxPage'))
 const MarketplaceReportsPage = lazy(() => import('./pages/MarketplaceReportsPage'))
+const MarketplaceManagementPage = lazy(() => import('./pages/MarketplaceManagementPage'))
 import CardzipLoader from './components/CardzipLoader'
 import { adminApi, getAdminToken, setAdminToken } from './services/api'
 
@@ -176,6 +177,14 @@ function App() {
       case 'Shop Verification':
         return <Suspense fallback={<CardzipLoader label="Loading shop applications…" />}>
           <EcommercePage key="shops" section="shops" />
+        </Suspense>
+      case 'Businesses & Stores':
+        return <Suspense fallback={<CardzipLoader label="Loading businesses and stores…" />}>
+          <MarketplaceManagementPage key="managed-shops" section="shops" />
+        </Suspense>
+      case 'Community Products':
+        return <Suspense fallback={<CardzipLoader label="Loading community products…" />}>
+          <MarketplaceManagementPage key="community-products" section="community" />
         </Suspense>
       case 'Marketplace Promotions':
         return <Suspense fallback={<CardzipLoader label="Loading marketplace promotions…" />}>

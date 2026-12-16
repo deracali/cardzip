@@ -237,7 +237,7 @@ export default function PublicBusinessScreen() {
                     activeOpacity={0.85}
                   >
                     {product.images?.[0] || product.imageUrl
-                      ? <Image source={{ uri: product.images?.[0] || product.imageUrl }} style={styles.productImage} resizeMode="cover" />
+                      ? <Image source={{ uri: product.images?.[0] || product.imageUrl }} style={styles.productImage} resizeMode="contain" />
                       : <View style={[styles.productImage, styles.productPlaceholder]}><Feather name="camera" size={20} color="#8B9A90" /></View>}
                     <View style={styles.productInfo}>
                       <Text style={styles.productName}>{product.name}</Text>
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
   bookingNote: { marginTop: 11, padding: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 9, backgroundColor: '#EAF7EE' },
   bookingNoteText: { flex: 1, color: '#52665A', fontSize: 10, lineHeight: 15 },
   productCard: { marginBottom: 10, padding: 11, flexDirection: 'row', alignItems: 'center', gap: 11, borderRadius: 13, borderWidth: 1, borderColor: '#E0EAE3', backgroundColor: '#FFFFFF' },
-  productImage: { width: 68, height: 68, borderRadius: 10, backgroundColor: '#EEF3EF' },
+  productImage: { width: 68, height: 68, padding: 5, borderRadius: 10, borderWidth: 1, borderColor: '#E3EFE7', borderBottomWidth: 3, borderBottomColor: '#B9E8CC', backgroundColor: '#FFFFFF' },
   productPlaceholder: { alignItems: 'center', justifyContent: 'center' },
   productInfo: { flex: 1, gap: 4 },
   productName: { color: '#193A29', fontSize: 12, fontWeight: '800' },

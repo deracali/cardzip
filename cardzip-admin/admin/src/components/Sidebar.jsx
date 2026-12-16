@@ -45,6 +45,8 @@ const navSections = [
       { name: 'Store Products', tab: 'Store Products', icon: Package },
       { name: 'Digital Submissions', tab: 'Digital Submissions', icon: Smartphone },
       { name: 'Shop Verification', tab: 'Shop Verification', icon: Store },
+      { name: 'Businesses & Stores', tab: 'Businesses & Stores', icon: Store, requiredPermission: 'E-Commerce' },
+      { name: 'Community Products', tab: 'Community Products', icon: Package, requiredPermission: 'E-Commerce' },
       { name: 'Marketplace Promotions', tab: 'Marketplace Promotions', icon: Megaphone },
       { name: 'Banner Ads', tab: 'Banner Ads', icon: Megaphone },
       { name: 'Gift Cards', tab: 'Gift Cards', icon: Gift },

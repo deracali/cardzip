@@ -2882,11 +2882,31 @@ textarea:focus {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, #f8fafc, #eef2f7);
+  background:
+    radial-gradient(ellipse at 92% 8%, rgba(16, 185, 129, 0.1), transparent 38%),
+    linear-gradient(145deg, #ffffff, #f5faf7);
 }
 
 .product-card-clickable .img-placeholder::before {
-  content: none;
+  content: '';
+  position: absolute;
+  inset: 9px;
+  z-index: 2;
+  border: 1px solid rgba(8, 122, 76, 0.1);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.product-card-clickable .img-placeholder::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: 3px;
+  background: linear-gradient(90deg, #087a4c, #43c783 45%, transparent 100%);
+  pointer-events: none;
 }
 
 .product-detail-breadcrumb {
@@ -2935,8 +2955,8 @@ textarea:focus {
 .home-products-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .home-product-card { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 9px; border: 1px solid #e5ece6; border-radius: 7px; background: #fff; text-align: left; cursor: pointer; }
 .home-product-card:hover { border-color: #a6d7bb; background: #f7fbf8; }
-.home-product-image { display: grid; width: 62px; height: 62px; flex: 0 0 62px; place-items: center; overflow: hidden; border-radius: 5px; background: #eef3ef; color: #8a9c90; }
-.home-product-image img { width: 100%; height: 100%; object-fit: cover; }
+.home-product-image { display: grid; width: 62px; height: 62px; flex: 0 0 62px; place-items: center; overflow: hidden; border: 1px solid #e3efe7; border-bottom: 3px solid #b9e8cc; border-radius: 5px; background: #fff; color: #8a9c90; }
+.home-product-image img { width: 100%; height: 100%; padding: 5px; object-fit: contain; }
 .home-product-info { display: grid; min-width: 0; gap: 4px; }
 .home-product-info strong { overflow: hidden; color: #1a2c21; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .home-product-info small { overflow: hidden; color: #728077; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
@@ -3820,7 +3840,20 @@ textarea:focus {
   align-items: center;
   justify-content: center;
   padding: 0;
-  background: linear-gradient(145deg, #f8fafc, #eef2f7);
+  border-bottom: 3px solid #b9e8cc;
+  background:
+    radial-gradient(ellipse at 92% 8%, rgba(16, 185, 129, 0.1), transparent 38%),
+    linear-gradient(145deg, #ffffff, #f5faf7);
+}
+
+.shop-wrapper .img-placeholder::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  z-index: 2;
+  border: 1px solid rgba(8, 122, 76, 0.1);
+  border-radius: 8px;
+  pointer-events: none;
 }
 
 .shop-wrapper .img-placeholder img {
@@ -3972,10 +4005,35 @@ textarea:focus {
   aspect-ratio: 1 / 1;
   min-height: 0;
   padding: 0;
-  background: linear-gradient(145deg, #f8fafc, #eef2f7);
+  border-bottom: 3px solid #b9e8cc;
+  background:
+    radial-gradient(ellipse at 92% 8%, rgba(16, 185, 129, 0.1), transparent 38%),
+    linear-gradient(145deg, #ffffff, #f5faf7);
 }
 
 .product-detail-art.product-detail-image-frame { min-height: 0; }
+
+.product-detail-image-frame::before {
+  content: '';
+  position: absolute;
+  inset: 13px;
+  z-index: 2;
+  border: 1px solid rgba(8, 122, 76, 0.1);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.product-detail-image-frame::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: 3px;
+  background: linear-gradient(90deg, #087a4c, #43c783 45%, transparent 100%);
+  pointer-events: none;
+}
 
 .product-detail-image-frame img {
   position: absolute;
@@ -3986,7 +4044,7 @@ textarea:focus {
   padding: clamp(14px, 3vw, 34px);
   object-fit: contain;
   object-position: center;
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
   z-index: 1;
 }
 
@@ -4032,7 +4090,7 @@ textarea:focus {
 .shop-wrapper.cart-background .img-placeholder {
   height: 140px;
   aspect-ratio: auto;
-  background: #f1f5f9;
+  background: #ffffff;
 }
 
 .shop-wrapper.cart-background .card-info { padding: 14px; }

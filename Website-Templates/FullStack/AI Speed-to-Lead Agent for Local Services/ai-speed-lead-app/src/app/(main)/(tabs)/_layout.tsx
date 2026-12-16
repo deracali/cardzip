@@ -1,19 +1,15 @@
 import React from 'react';
-import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabsLayout() {
   const { width } = useWindowDimensions();
-
-  // Dynamic responsive scaling based on standard 375px viewport
-  const scale = (size: number) => (width / 375) * size;
-
-  const isTablet = width > 600;
-  const iconSize = Math.max(18, Math.min(scale(22), 26));
-  const fontSize = Math.min(scale(11), 12);
-  const tabBarHeight = scale(isTablet ? 72 : Platform.OS === 'ios' ? 84 : 64);
-  const paddingBottom = Platform.OS === 'ios' ? scale(20) : scale(8);
+  const insets = useSafeAreaInsets();
+  const iconSize = Math.max(18, Math.min((width / 375) * 22, 26));
+  const tabBarHeight = 56 + insets.bottom;
+  const paddingBottom = Math.max(insets.bottom, 6);
 
   return (
     <Tabs
@@ -25,15 +21,15 @@ export default function TabsLayout() {
           styles.tabBar,
           {
             height: tabBarHeight,
-            paddingBottom: paddingBottom,
-            paddingTop: scale(8),
+            paddingBottom,
+            paddingTop: 6,
           },
         ],
         tabBarLabelStyle: [
           styles.tabBarLabel,
           {
-            fontSize: fontSize,
-            marginTop: scale(4),
+            fontSize: 11,
+            marginTop: 2,
           },
         ],
         tabBarItemStyle: styles.tabBarItem,
@@ -61,6 +57,16 @@ export default function TabsLayout() {
         }}
       />
 
+      <Tabs.Screen
+        name="leads"
+        options={{
+          title: 'Leads',
+          tabBarIcon: ({ color }) => (
+            <Ionicons name="people-outline" size={iconSize} color={color} />
+          ),
+        }}
+      />
+
       {/* 3. Dispatch Tab */}
       <Tabs.Screen
         name="dispatch"
@@ -82,6 +88,10 @@ export default function TabsLayout() {
           ),
         }}
       />
+
+      <Tabs.Screen name="insights" options={{ href: null }} />
+      <Tabs.Screen name="team" options={{ href: null }} />
+      <Tabs.Screen name="profile" options={{ href: null }} />
     </Tabs>
   );
 }
@@ -98,6 +108,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   tabBarItem: {
-    paddingVertical: 2,
+    paddingVertical: 0,
   },
 });

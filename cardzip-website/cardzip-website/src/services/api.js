@@ -189,6 +189,8 @@ export const userApi = {
     body: { purpose: 'push_notification_ad', pushAdCampaignId, callbackUrl: getPaystackCallbackUrl() },
   }),
   myShop: () => apiRequest('/store/my-shop'),
+  updateMyShop: (body) => apiRequest('/store/my-shop', { method: 'PATCH', body }),
+  deleteMyShop: () => apiRequest('/store/my-shop', { method: 'DELETE' }),
   myShopAppointments: () => apiRequest('/store/my-shop/appointments'),
   myBookedShopAppointments: () => apiRequest('/store/my-shop/bookings'),
   createShopAppointment: (body) => apiRequest('/store/my-shop/appointments', { method: 'POST', body }),

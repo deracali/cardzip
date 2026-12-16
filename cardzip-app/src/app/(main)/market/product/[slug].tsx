@@ -137,14 +137,16 @@ export default function StoreProductDetailsScreen() {
         <View style={styles.iconButton} />
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <CachedImage
-          source={{ uri: getStoreImageUrl(selectedImage || 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&auto=format&fit=crop&q=80', 1200) }}
-          style={[styles.heroImage, { height: Math.min(width * 0.9, 390) }]}
-          contentFit="cover"
-          cachePolicy="disk"
-          priority="high"
-          transition={150}
-        />
+        <View style={[styles.heroImageFrame, { height: Math.min(width * 0.9, 390) }]}>
+          <CachedImage
+            source={{ uri: getStoreImageUrl(selectedImage || 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&auto=format&fit=crop&q=80', 1200) }}
+            style={styles.heroImage}
+            contentFit="contain"
+            cachePolicy="disk"
+            priority="high"
+            transition={150}
+          />
+        </View>
         {images.length > 1 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbnailList}>
             {images.map((image, index) => (
@@ -273,7 +275,8 @@ const styles = StyleSheet.create({
   headerTitle: { color: '#0F172A', fontSize: 15, fontWeight: '800' },
   iconButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 19, backgroundColor: '#FFFFFF' },
   content: { paddingBottom: 24 },
-  heroImage: { width: '100%', backgroundColor: '#E2E8F0' },
+  heroImageFrame: { width: '100%', padding: 12, borderWidth: 1, borderColor: '#E3EFE7', borderBottomWidth: 3, borderBottomColor: '#B9E8CC', backgroundColor: '#FFFFFF' },
+  heroImage: { width: '100%', height: '100%', backgroundColor: '#FFFFFF' },
   thumbnailList: { gap: 9, paddingHorizontal: 16, paddingVertical: 14 },
   thumbnailButton: { padding: 2, borderRadius: 11, borderWidth: 2, borderColor: 'transparent' },
   selectedThumbnail: { borderColor: '#059669' },

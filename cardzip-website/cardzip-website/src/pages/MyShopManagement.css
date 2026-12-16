@@ -1,0 +1,29 @@
+.shop-owner-profile-actions {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.shop-owner-delete-button {
+  color: #a33a31;
+}
+
+.shop-owner-profile-form {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 18px;
+  border: 1px solid #dce9df;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.shop-owner-profile-form h2 {
+  margin: 0;
+}
+
+.shop-owner-profile-form > div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}

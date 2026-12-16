@@ -138,6 +138,8 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
     { id: 'gift-cards', label: 'Gift Cards' },
     ...(featureSettings?.esimEnabled === false ? [] : [{ id: 'esim', label: 'Virtual Numbers' }]),
     { id: 'shop', label: 'Shop' },
+    { id: 'create-store', label: 'Create Store' },
+    ...(getUserToken() ? [{ id: 'my-store', label: 'My Store' }] : []),
     { id: 'bills', label: 'Bills' },
     { id: 'wallet', label: 'Wallet' },
   ]
@@ -234,6 +236,9 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
         >
           Dashboard
         </button>}
+        <button type="button" className="mobile-create-store" onClick={() => selectTab('create-store')}>
+          Create Store
+        </button>
         <button
           type="button"
           className="mobile-nav-toggle"

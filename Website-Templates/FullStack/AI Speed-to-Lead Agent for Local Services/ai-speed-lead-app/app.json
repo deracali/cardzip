@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "realty-ai-studio",
-    "slug": "realty-ai-studio",
+    "name": "Speed to Lead",
+    "slug": "speed-to-lead-agent",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "realtyaistudio",
+    "scheme": "speedtolead",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
@@ -17,7 +17,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.deracali.speedtoleadagent"
     },
     "web": {
       "output": "static",
@@ -37,6 +38,16 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "47810bcf-08ee-4cc7-919c-35a37b379275"
+      }
     }
   }
 }

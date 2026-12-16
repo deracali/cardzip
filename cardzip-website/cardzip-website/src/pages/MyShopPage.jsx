@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, Camera, Copy, PackagePlus, Store, Trash2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, Camera, Copy, PackagePlus, Pencil, Store, Trash2, X } from 'lucide-react'
 import { getUserToken, userApi } from '../services/api'
 import { formatNaira } from '../utils/currency'
 import CardzipLoader from '../components/CardzipLoader'
 import './ShopMarketplace.css'
+import './MyShopManagement.css'
 
 const emptyProduct = { name: '', category: '', description: '', price: '', images: [], condition: 'brand_new', stock: '1' }
 const emptyAppointment = { serviceName: '', startsAt: '', durationMinutes: '' }
@@ -31,6 +32,9 @@ export default function MyShopPage({ onNavigate }) {
   const [updatingAppointmentId, setUpdatingAppointmentId] = useState('')
   const [appointmentAction, setAppointmentAction] = useState(null)
   const [appointmentReason, setAppointmentReason] = useState('')
+  const [profileEditing, setProfileEditing] = useState(false)
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileForm, setProfileForm] = useState({ businessName: '', address: '', contactPhone: '', description: '' })
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [form, setForm] = useState(emptyProduct)
@@ -48,6 +52,10 @@ export default function MyShopPage({ onNavigate }) {
         const ownerShop = result.data?.shop || null
         setShop(ownerShop)
         setProducts(Array.isArray(result.data?.products) ? result.data.products : [])
+        if (!ownerShop) {
+          onNavigate?.('/shops/create')
+          return
+        }
         if (ownerShop?.shopType === 'business') {
           const appointmentResult = await userApi.myShopAppointments()
           if (active) setAppointments(Array.isArray(appointmentResult.data) ? appointmentResult.data : [])
@@ -114,6 +122,49 @@ export default function MyShopPage({ onNavigate }) {
       setError(requestError.message || 'Could not delete this product.')
     } finally {
       setDeletingProductId('')
+    }
+  }
+
+  const editShopProfile = () => {
+    setProfileForm({
+      businessName: shop.businessName || '',
+      address: shop.address || '',
+      contactPhone: shop.contactPhone || '',
+      description: shop.description || '',
+    })
+    setProfileEditing(true)
+    setError('')
+  }
+
+  const saveShopProfile = async (event) => {
+    event.preventDefault()
+    setProfileSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      const result = await userApi.updateMyShop({ ...profileForm, shopType: shop.shopType })
+      setShop(result.data.shop)
+      setProducts(Array.isArray(result.data.products) ? result.data.products : products)
+      setProfileEditing(false)
+      setNotice('Your business or store profile has been updated.')
+    } catch (requestError) {
+      setError(requestError.message || 'Could not update your profile.')
+    } finally {
+      setProfileSaving(false)
+    }
+  }
+
+  const deleteShop = async () => {
+    if (!window.confirm(`Delete "${shop.businessName}"? Its public page and products will be removed. Existing orders and appointment history will be retained.`)) return
+    setError('')
+    setNotice('')
+    try {
+      await userApi.deleteMyShop()
+      setShop(null)
+      setProducts([])
+      setAppointments([])
+    } catch (requestError) {
+      setError(requestError.message || 'Could not delete your profile.')
     }
   }
 
@@ -209,6 +260,18 @@ export default function MyShopPage({ onNavigate }) {
         ) : (
           <>
             <header className="shop-owner-heading">{shop.bannerImage ? <img className="shop-owner-banner" src={shop.bannerImage} alt={`${shop.businessName} logo or banner`} /> : <span className="shop-owner-mark"><Store size={22} /></span>}<div><span className="shop-market-eyebrow">{shop.shopType === 'business' ? 'BUSINESS OWNER DASHBOARD' : 'STORE OWNER DASHBOARD'}</span><h1>{shop.businessName}</h1><p>{shop.address}</p></div><span className={`shop-review-status ${shop.status}`}>{shop.status === 'approved' ? `Approved ${shop.shopType === 'business' ? 'business' : 'store'}` : shop.status === 'pending' ? 'Under review' : 'Changes requested'}</span></header>
+            <div className="shop-owner-profile-actions">
+              {shop.status === 'approved' && <button type="button" className="shop-market-secondary-button" onClick={editShopProfile}><Pencil size={14} /> Edit profile</button>}
+              <button type="button" className="shop-market-secondary-button shop-owner-delete-button" onClick={() => void deleteShop()}><Trash2 size={14} /> Delete profile</button>
+            </div>
+            {profileEditing && <form className="shop-market-form shop-owner-profile-form" onSubmit={saveShopProfile}>
+              <h2>Edit {shop.shopType === 'business' ? 'business' : 'store'} profile</h2>
+              <label>Business or store name<input value={profileForm.businessName} onChange={(event) => setProfileForm((current) => ({ ...current, businessName: event.target.value }))} required minLength={2} maxLength={100} /></label>
+              <label>Address<input value={profileForm.address} onChange={(event) => setProfileForm((current) => ({ ...current, address: event.target.value }))} required minLength={8} maxLength={300} /></label>
+              <label>Contact phone<input value={profileForm.contactPhone} onChange={(event) => setProfileForm((current) => ({ ...current, contactPhone: event.target.value }))} required maxLength={24} /></label>
+              <label>Description<textarea value={profileForm.description} onChange={(event) => setProfileForm((current) => ({ ...current, description: event.target.value }))} maxLength={500} rows={3} /></label>
+              <div><button type="submit" className="shop-market-primary-button" disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save changes'}</button><button type="button" className="shop-market-secondary-button" disabled={profileSaving} onClick={() => setProfileEditing(false)}>Cancel</button></div>
+            </form>}
             {shop.moderationStatus === 'suspended' && <section className="shop-moderation-notice" role="status"><strong>Your {shop.shopType === 'business' ? 'business' : 'store'} is temporarily hidden</strong><p>{shop.moderationReason || 'Cardzip has temporarily hidden this page while it is reviewed.'}</p></section>}
             <button type="button" className="shop-market-secondary-button" onClick={() => onNavigate?.('/shops/create')}>Create another store or business</button>
             {shop.status !== 'approved' ? (

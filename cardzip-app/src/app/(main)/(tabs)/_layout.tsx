@@ -65,6 +65,16 @@ function CustomTabBar({ state, descriptors, emitter, navigateToTab, esimEnabled 
         />
       ),
     },
+    'create-store': {
+      label: 'Create Store',
+      icon: (focused) => (
+        <MaterialCommunityIcons
+          name="store-plus-outline"
+          size={iconSize + scale(2)}
+          color={focused ? Colors.activeText : Colors.inactiveText}
+        />
+      ),
+    },
     profile: {
       label: 'Profile',
       icon: (focused) => (
@@ -149,6 +159,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="home" />
       <Tabs.Screen name="esims" options={{ href: featureSettings?.esimEnabled === true ? undefined : null }} />
       <Tabs.Screen name="store" />
+      <Tabs.Screen name="create-store" options={{ title: 'Create Store' }} />
       <Tabs.Screen name="profile" />
     </Tabs>
   );

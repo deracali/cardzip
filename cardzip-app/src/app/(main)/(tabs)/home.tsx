@@ -610,7 +610,7 @@ export default function HomeScreen() {
               : `/market/product/${encodeURIComponent(product.slug ?? String(product._id ?? product.id))}`;
             return (
               <TouchableOpacity key={product._id ?? product.id} style={styles.homeProductCard} activeOpacity={0.82} onPress={() => router.push(productPath as never)}>
-                {image ? <CachedImage source={{ uri: getStoreImageUrl(image, 520) }} style={styles.homeProductImage} contentFit="cover" cachePolicy="disk" transition={120} /> : <View style={[styles.homeProductImage, styles.homeProductImageEmpty]}><MaterialCommunityIcons name="storefront-outline" size={wp(7)} color="#7D9184" /></View>}
+                {image ? <CachedImage source={{ uri: getStoreImageUrl(image, 520) }} style={styles.homeProductImage} contentFit="contain" cachePolicy="disk" transition={120} /> : <View style={[styles.homeProductImage, styles.homeProductImageEmpty]}><MaterialCommunityIcons name="storefront-outline" size={wp(7)} color="#7D9184" /></View>}
                 <Text style={styles.homeProductName} numberOfLines={1}>{product.name}</Text>
                 <Text style={styles.homeProductPrice} numberOfLines={1}>{formatNaira(Number(homePrice))}</Text>
                 <Text style={styles.homeProductCondition} numberOfLines={1}>{product.productType && product.productType !== 'product' ? 'Digital product' : product.isSold ? 'Sold' : product.condition === 'used' ? 'Used' : 'Brand new'}</Text>
@@ -1152,7 +1152,7 @@ topGlow: {
   homeSectionSubtitle: { marginTop: -wp(1.5), marginBottom: wp(3), color: '#718078', fontFamily: 'Poppins', fontSize: wp(3), lineHeight: wp(4.5) },
   homeProductRow: { gap: wp(2.5), paddingBottom: wp(3) },
   homeProductCard: { width: wp(40), padding: wp(2.5), borderRadius: wp(3.5), borderWidth: 1, borderColor: '#DFE8E2', backgroundColor: '#FFFFFF', shadowColor: '#163D2A', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 },
-  homeProductImage: { width: '100%', height: wp(30), borderRadius: wp(2.5), backgroundColor: '#EDF2EE' },
+  homeProductImage: { width: '100%', height: wp(30), padding: wp(2), borderRadius: wp(2.5), borderWidth: 1, borderColor: '#E3EFE7', borderBottomWidth: 3, borderBottomColor: '#B9E8CC', backgroundColor: '#FFFFFF' },
   homeProductImageEmpty: { alignItems: 'center', justifyContent: 'center' },
   homeProductName: { marginTop: wp(2), color: '#153426', fontFamily: 'Poppins', fontSize: wp(3.1), fontWeight: '700' },
   homeProductPrice: { marginTop: wp(1), color: '#087A4C', fontFamily: 'Poppins', fontSize: wp(3.2), fontWeight: '800' },

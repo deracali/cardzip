@@ -1,0 +1,132 @@
+.marketplace-management-heading,
+.marketplace-management-filters,
+.marketplace-management-row,
+.marketplace-management-pagination,
+.marketplace-management-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.marketplace-management-heading,
+.marketplace-management-pagination {
+  justify-content: space-between;
+}
+
+.marketplace-management-heading h2 {
+  margin: 0;
+}
+
+.marketplace-management-heading p {
+  margin: 6px 0 0;
+  color: #64748b;
+}
+
+.marketplace-management-filters {
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.marketplace-management-search {
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  padding: 9px 12px;
+  border: 1px solid #dbe3eb;
+  border-radius: 8px;
+}
+
+.marketplace-management-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+}
+
+.marketplace-management-filters select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid #dbe3eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.marketplace-management-list {
+  display: grid;
+  gap: 10px;
+}
+
+.marketplace-management-row {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.marketplace-management-image {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #f1f5f9;
+}
+
+.marketplace-management-shop-icon {
+  display: grid;
+  place-items: center;
+  color: #087a4c;
+}
+
+.marketplace-management-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+
+.marketplace-management-copy span {
+  overflow-wrap: anywhere;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.marketplace-management-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  background: #fff;
+  color: #b4232f;
+  cursor: pointer;
+}
+
+.marketplace-management-delete:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.marketplace-management-empty {
+  padding: 24px;
+  text-align: center;
+  color: #64748b;
+}
+
+.marketplace-management-pagination {
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .marketplace-management-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .marketplace-management-delete {
+    margin-left: 60px;
+  }
+}

@@ -428,6 +428,21 @@ export const createShopApi = async (
   });
 };
 
+export const updateMyShopApi = async (
+  token: string,
+  payload: ShopApplicationPayload,
+): Promise<OwnerShopResponse> => request<OwnerShopResponse>('/api/store/my-shop', {
+  method: 'PATCH',
+  headers: { Authorization: `Bearer ${token}` },
+  body: JSON.stringify(payload),
+});
+
+export const deleteMyShopApi = async (token: string): Promise<void> =>
+  request<void>('/api/store/my-shop', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
 export const fetchShopAppointmentsApi = async (slug: string): Promise<ShopAppointment[]> =>
   request<ShopAppointment[]>(`/api/store/shops/${encodeURIComponent(slug)}/appointments`);
 

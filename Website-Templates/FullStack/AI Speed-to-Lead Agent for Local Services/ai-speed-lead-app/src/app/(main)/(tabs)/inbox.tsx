@@ -1,15 +1,19 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   StyleSheet,
   Text,
   View,
   ScrollView,
+  TextInput,
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
   Dimensions,
   LayoutChangeEvent,
 } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Ionicons,
   MaterialCommunityIcons,
@@ -22,6 +26,7 @@ import Animated, {
   withTiming,
   runOnJS,
 } from 'react-native-reanimated';
+import { getLeads, updateLead } from '../../../services/workspaceStore';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -31,42 +36,59 @@ const scaleHeight = (size: number) => (SCREEN_HEIGHT / 812) * size;
 const moderateScale = (size: number, factor = 0.5) =>
   size + (scaleWidth(size) - size) * factor;
 
-interface MessageItem {
+interface InboxLead {
   id: string;
-  initial: string;
   name: string;
-  time: string;
-  message: string;
-  status: 'NEEDS ATTENTION' | 'AI HANDLING';
-  selected?: boolean;
+  phone: string;
+  service: string;
+  summary: string;
+  channel: string;
+  status: string;
+  createdAt: string;
+  appointmentAt?: string;
+  humanTakeover?: boolean;
+  humanMessages?: { id: string; text: string; createdAt: string }[];
 }
 
-const INBOX_DATA: MessageItem[] = [
-  {
-    id: '1',
-    initial: 'C',
-    name: 'Chidi Benson',
-    time: '1m ago',
-    message: 'Water gushing from bathroom ceiling...',
-    status: 'NEEDS ATTENTION',
-  },
-  {
-    id: '2',
-    initial: 'A',
-    name: 'Amara Okafor',
-    time: '3m ago',
-    message: 'Thank you, Tuesday at 2pm works perfectly f...',
-    status: 'AI HANDLING',
-    selected: true,
-  },
-];
-
 export default function AIInboxScreen() {
+  const router = useRouter();
+  const { leadId: requestedLeadId } = useLocalSearchParams<{ leadId?: string }>();
   const [activeTab, setActiveTab] = useState('All');
   const [isTakenOver, setIsTakenOver] = useState(false);
+  const [replyDraft, setReplyDraft] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
   const [trackWidth, setTrackWidth] = useState(0);
+  const [leads, setLeads] = useState<InboxLead[]>([]);
+  const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const filterTabs = ['All', 'SMS', 'WhatsApp', 'Google'];
+  const filteredLeads = leads.filter((lead) =>
+    activeTab === 'All' || lead.channel.toLowerCase() === activeTab.toLowerCase()
+  );
+  const selectedLead = filteredLeads.find((lead) => lead.id === selectedLeadId) || filteredLeads[0];
+  const loadLeads = useCallback(async () => {
+    try {
+      const saved: InboxLead[] = await getLeads();
+      setLeads(saved);
+      const visible = activeTab === 'All'
+        ? saved
+        : saved.filter((lead) => lead.channel.toLowerCase() === activeTab.toLowerCase());
+      const requestedLead = requestedLeadId
+        ? visible.find((lead) => lead.id === requestedLeadId)
+        : undefined;
+      const nextLead = requestedLead || visible[0];
+      setSelectedLeadId(nextLead?.id || null);
+      setIsTakenOver(Boolean(nextLead?.humanTakeover));
+      setError('');
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Could not load the inbox.');
+    } finally {
+      setLoading(false);
+    }
+  }, [activeTab, requestedLeadId]);
+  useFocusEffect(useCallback(() => { void loadLeads(); }, [loadLeads]));
 
   // Dimensions & limits
   const thumbSize = scaleWidth(36);
@@ -76,18 +98,57 @@ export default function AIInboxScreen() {
   // Gesture shared value
   const translateX = useSharedValue(0);
 
-  const handleTakeOverComplete = () => {
-    setIsTakenOver(true);
+  const handleTakeOverComplete = async () => {
+    if (!selectedLead) return;
+    try {
+      const updated = await updateLead(selectedLead.id, { status: 'contacted', humanTakeover: true });
+      setLeads(updated);
+      setIsTakenOver(true);
+    } catch (updateError) {
+      translateX.value = withSpring(0, { damping: 15, stiffness: 150 });
+      Alert.alert('Could not take over conversation', updateError instanceof Error ? updateError.message : 'Try again.');
+    }
   };
 
-  const handleResetTakeOver = () => {
-    setIsTakenOver(false);
-    translateX.value = withSpring(0, { damping: 15, stiffness: 150 });
+  const handleResetTakeOver = async () => {
+    if (!selectedLead) return;
+    try {
+      const updated = await updateLead(selectedLead.id, { humanTakeover: false });
+      setLeads(updated);
+      setIsTakenOver(false);
+      translateX.value = withSpring(0, { damping: 15, stiffness: 150 });
+    } catch (updateError) {
+      Alert.alert('Could not return conversation', updateError instanceof Error ? updateError.message : 'Try again.');
+    }
+  };
+
+  const sendHumanReply = async () => {
+    const text = replyDraft.trim();
+    if (!selectedLead || !text || sendingReply) return;
+    setSendingReply(true);
+    try {
+      const humanMessages = [
+        ...(selectedLead.humanMessages || []),
+        { id: `human-${Date.now()}`, text, createdAt: new Date().toISOString() },
+      ];
+      const updated = await updateLead(selectedLead.id, {
+        humanTakeover: true,
+        status: 'contacted',
+        humanMessages,
+      });
+      setLeads(updated);
+      setIsTakenOver(true);
+      setReplyDraft('');
+    } catch (sendError) {
+      Alert.alert('Could not send reply', sendError instanceof Error ? sendError.message : 'Try again.');
+    } finally {
+      setSendingReply(false);
+    }
   };
 
   // Pan Gesture Setup
   const panGesture = Gesture.Pan()
-    .enabled(!isTakenOver)
+    .enabled(!isTakenOver && Boolean(selectedLead))
     .onUpdate((event) => {
       let nextX = event.translationX;
       if (nextX < 0) nextX = 0;
@@ -135,7 +196,13 @@ export default function AIInboxScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* Header Title */}
-          <Text style={styles.headerTitle}>AI Inbox</Text>
+          <View style={styles.headerRow}>
+            <Text style={styles.headerTitle}>AI Inbox</Text>
+            <TouchableOpacity style={styles.aiAssistantButton} onPress={() => router.push('/assistant')}>
+              <Ionicons name="sparkles" size={14} color="#111" />
+              <Text style={styles.aiAssistantText}>AI Assistant</Text>
+            </TouchableOpacity>
+          </View>
 
           {/* Filter Chips */}
           <ScrollView
@@ -152,7 +219,16 @@ export default function AIInboxScreen() {
                     styles.filterChip,
                     isActive ? styles.filterChipActive : styles.filterChipInactive,
                   ]}
-                  onPress={() => setActiveTab(tab)}
+                  onPress={() => {
+                    setActiveTab(tab);
+                    const nextLead = tab === 'All'
+                      ? leads[0]
+                      : leads.find((lead) => lead.channel.toLowerCase() === tab.toLowerCase());
+                    setSelectedLeadId(nextLead?.id || null);
+                    setIsTakenOver(Boolean(nextLead?.humanTakeover));
+                    setReplyDraft('');
+                    translateX.value = withSpring(0, { damping: 15, stiffness: 150 });
+                  }}
                   activeOpacity={0.8}
                 >
                   <Text
@@ -170,43 +246,52 @@ export default function AIInboxScreen() {
 
           {/* Inbox Items List */}
           <View style={styles.listContainer}>
-            {INBOX_DATA.map((item) => (
+            {loading ? <ActivityIndicator color="#FF9F0A" style={{ marginVertical: 20 }} /> : null}
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {!loading && filteredLeads.length === 0 ? <Text style={styles.emptyText}>No leads in this channel yet.</Text> : null}
+            {filteredLeads.map((item) => (
               <TouchableOpacity
                 key={item.id}
                 style={[
                   styles.inboxCard,
-                  item.selected && styles.inboxCardSelected,
+                  item.id === selectedLead?.id && styles.inboxCardSelected,
                 ]}
                 activeOpacity={0.85}
+                onPress={() => {
+                  setSelectedLeadId(item.id);
+                  setIsTakenOver(Boolean(item.humanTakeover));
+                  setReplyDraft('');
+                  translateX.value = withSpring(0, { damping: 15, stiffness: 150 });
+                }}
               >
                 <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{item.initial}</Text>
+                  <Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text>
                 </View>
 
                 <View style={styles.cardContent}>
                   <View style={styles.cardHeader}>
                     <Text style={styles.clientName}>{item.name}</Text>
-                    <Text style={styles.timeText}>{item.time}</Text>
+                    <Text style={styles.timeText}>{new Date(item.createdAt).toLocaleDateString()}</Text>
                   </View>
 
                   <Text style={styles.messageSnippet} numberOfLines={1}>
-                    {item.message}
+                    {item.summary || item.service}
                   </Text>
 
                   <View style={styles.cardFooter}>
-                    {item.status === 'NEEDS ATTENTION' ? (
+                    {item.status === 'new' ? (
                       <View style={styles.attentionBadge}>
                         <Text style={styles.attentionText}>NEEDS ATTENTION</Text>
                       </View>
                     ) : (
                       <View style={styles.aiHandlingBadge}>
                         <Text style={styles.aiHandlingText}>
-                          {isTakenOver && item.id === '2' ? 'HUMAN OVERRIDE' : 'AI HANDLING'}
+                          {item.humanTakeover ? 'HUMAN OVERRIDE' : 'LOCAL DEMO'}
                         </Text>
                       </View>
                     )}
 
-                    {item.status === 'NEEDS ATTENTION' && (
+                    {item.status === 'new' && (
                       <View style={styles.alertIconCircle}>
                         <Text style={styles.alertIconText}>!</Text>
                       </View>
@@ -221,7 +306,7 @@ export default function AIInboxScreen() {
           <View style={styles.conversationCard}>
             {/* Header */}
             <View style={styles.conversationHeader}>
-              <Text style={styles.conversationTitle}>Conversation with Amara</Text>
+              <Text style={styles.conversationTitle}>{selectedLead ? `Conversation with ${selectedLead.name}` : 'No conversation selected'}</Text>
               <View style={styles.engagedBadge}>
                 <View
                   style={[
@@ -235,7 +320,7 @@ export default function AIInboxScreen() {
                     isTakenOver && { color: '#FF9F0A' },
                   ]}
                 >
-                  {isTakenOver ? 'HUMAN AGENT ACTIVE' : 'AI BOT ENGAGED'}
+                  {isTakenOver ? 'HUMAN AGENT ACTIVE' : 'LOCAL DEMO VIEW'}
                 </Text>
               </View>
             </View>
@@ -243,7 +328,7 @@ export default function AIInboxScreen() {
             {/* User Message Bubble */}
             <View style={styles.incomingBubble}>
               <Text style={styles.incomingText}>
-                I need someone to look at our central air unit. It keeps tripping the breaker.
+                {selectedLead?.summary || 'Select a lead to see its service request details.'}
               </Text>
             </View>
 
@@ -256,33 +341,67 @@ export default function AIInboxScreen() {
                     size={scaleWidth(12)}
                     color="#FF9F0A"
                   />
-                  <Text style={styles.aiTagText}>Apex Speed Agent</Text>
+                  <Text style={styles.aiTagText}>Dispatch Assistant</Text>
                 </View>
                 <Text style={styles.outgoingText}>
-                  I can dispatch a senior HVAC tech to your location. Would Tuesday at 2:00 PM work for an inspection?
+                  {selectedLead ? `${selectedLead.service} request received via ${selectedLead.channel}. Use the assistant to continue the intake and qualify any missing details.` : 'Capture a service request with the AI assistant to start a conversation.'}
                 </Text>
               </View>
             </View>
+
+            {selectedLead?.humanMessages?.map((message) => (
+              <View key={message.id} style={styles.humanMessageContainer}>
+                <View style={styles.humanMessageBubble}>
+                  <Text style={styles.humanMessageText}>{message.text}</Text>
+                  <Text style={styles.humanMessageTime}>
+                    {new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                  </Text>
+                </View>
+              </View>
+            ))}
 
             {/* Appointment Badge */}
             <View style={styles.appointmentBadgeContainer}>
               <View style={styles.appointmentBadge}>
                 <Text style={styles.appointmentText}>
-                  📅 AI booked appointment: Tue 2:00 PM
+                  {selectedLead?.appointmentAt ? `Requested visit: ${new Date(selectedLead.appointmentAt).toLocaleString()}` : selectedLead ? `Lead status: ${selectedLead.status}` : 'No appointment yet'}
                 </Text>
               </View>
             </View>
 
             {/* Interactive Take Over Slider */}
             {isTakenOver ? (
-              <TouchableOpacity
-                style={styles.completedButton}
-                onPress={handleResetTakeOver}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="checkmark-circle" size={scaleWidth(20)} color="#10B981" />
-                <Text style={styles.completedText}>You Have Control (Tap to reset AI)</Text>
-              </TouchableOpacity>
+              <>
+                <View style={styles.replyComposer}>
+                  <TextInput
+                    value={replyDraft}
+                    onChangeText={setReplyDraft}
+                    onSubmitEditing={() => void sendHumanReply()}
+                    placeholder="Type a reply as the human agent…"
+                    placeholderTextColor="#7F8590"
+                    style={styles.replyInput}
+                    returnKeyType="send"
+                    editable={!sendingReply}
+                  />
+                  <TouchableOpacity
+                    style={[styles.replySendButton, (!replyDraft.trim() || sendingReply) && styles.replySendDisabled]}
+                    disabled={!replyDraft.trim() || sendingReply}
+                    onPress={() => void sendHumanReply()}
+                  >
+                    {sendingReply
+                      ? <ActivityIndicator size="small" color="#111" />
+                      : <Ionicons name="send" size={16} color="#111" />}
+                  </TouchableOpacity>
+                </View>
+                <TouchableOpacity
+                  style={styles.completedButton}
+                  onPress={() => void handleResetTakeOver()}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="checkmark-circle" size={scaleWidth(20)} color="#10B981" />
+                  <Text style={styles.completedText}>Return control to AI</Text>
+                </TouchableOpacity>
+              </>
             ) : (
               <View style={styles.slideTrack} onLayout={handleLayout}>
                 <Animated.View style={[styles.progressFill, progressFillAnimatedStyle]} />
@@ -324,6 +443,26 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFFFFF',
     marginBottom: scaleHeight(14),
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: scaleHeight(14),
+  },
+  aiAssistantButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scaleWidth(5),
+    backgroundColor: '#FF9F0A',
+    borderRadius: scaleWidth(8),
+    paddingHorizontal: scaleWidth(10),
+    paddingVertical: scaleHeight(7),
+  },
+  aiAssistantText: {
+    color: '#111111',
+    fontSize: moderateScale(10),
+    fontWeight: '800',
   },
   filterContainer: {
     flexDirection: 'row',
@@ -444,6 +583,16 @@ const styles = StyleSheet.create({
     color: '#000000',
     fontSize: moderateScale(10),
     fontWeight: '900',
+  },
+  emptyText: {
+    color: '#9298A2',
+    fontSize: moderateScale(11),
+    paddingVertical: scaleHeight(14),
+  },
+  errorText: {
+    color: '#FF8585',
+    fontSize: moderateScale(11),
+    paddingVertical: scaleHeight(8),
   },
   conversationCard: {
     backgroundColor: '#16161B',
@@ -591,5 +740,57 @@ const styles = StyleSheet.create({
     color: '#10B981',
     fontSize: moderateScale(12),
     fontWeight: '700',
+  },
+  humanMessageContainer: {
+    alignItems: 'flex-end',
+    marginBottom: scaleHeight(12),
+  },
+  humanMessageBubble: {
+    backgroundColor: '#1C332B',
+    borderRadius: scaleWidth(12),
+    borderBottomRightRadius: scaleWidth(2),
+    padding: scaleWidth(12),
+    maxWidth: '82%',
+  },
+  humanMessageText: {
+    color: '#E5E7EB',
+    fontSize: moderateScale(12),
+    lineHeight: scaleHeight(17),
+  },
+  humanMessageTime: {
+    color: '#8DA99D',
+    fontSize: moderateScale(9),
+    marginTop: scaleHeight(5),
+    textAlign: 'right',
+  },
+  replyComposer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scaleWidth(8),
+    marginBottom: scaleHeight(10),
+    padding: scaleWidth(8),
+    borderRadius: scaleWidth(12),
+    backgroundColor: '#0F1014',
+    borderWidth: 1,
+    borderColor: '#2A2B31',
+  },
+  replyInput: {
+    flex: 1,
+    minHeight: scaleHeight(38),
+    maxHeight: scaleHeight(96),
+    color: '#FFF',
+    fontSize: moderateScale(12),
+    paddingHorizontal: scaleWidth(6),
+  },
+  replySendButton: {
+    width: scaleWidth(36),
+    height: scaleWidth(36),
+    borderRadius: scaleWidth(18),
+    backgroundColor: '#FF9F0A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  replySendDisabled: {
+    opacity: 0.45,
   },
 });

@@ -248,7 +248,7 @@ export default function FleexaMarketScreen() {
               <TouchableOpacity style={[styles.marketTab, selectedMarketShortcut === 'advertise' && styles.marketTabPrimary]} onPress={() => { setSelectedMarketShortcut('advertise'); router.push('/(main)/market/advertise' as Href); }} accessibilityRole="button" accessibilityLabel="Advertise on Cardzip">
                 <Feather name="volume-2" size={15} color={selectedMarketShortcut === 'advertise' ? '#FFFFFF' : '#087A4C'} /><Text style={selectedMarketShortcut === 'advertise' ? styles.marketTabPrimaryText : styles.marketTabText}>Advertise</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.marketTab, selectedMarketShortcut === 'store' && styles.marketTabPrimary]} onPress={() => { setSelectedMarketShortcut('store'); router.push('/(main)/market/business' as Href); }} accessibilityRole="button" accessibilityLabel="Create or manage a Store or Business profile">
+              <TouchableOpacity style={[styles.marketTab, selectedMarketShortcut === 'store' && styles.marketTabPrimary]} onPress={() => { setSelectedMarketShortcut('store'); router.push('/(main)/(tabs)/create-store' as Href); }} accessibilityRole="button" accessibilityLabel="Create or manage a Store or Business profile">
                 <Feather name="briefcase" size={15} color={selectedMarketShortcut === 'store' ? '#FFFFFF' : '#087A4C'} /><Text style={selectedMarketShortcut === 'store' ? styles.marketTabPrimaryText : styles.marketTabText}>My Store</Text>
               </TouchableOpacity>
             </ScrollView>
@@ -272,7 +272,7 @@ export default function FleexaMarketScreen() {
                     onPress={() => router.push(`/market/product/${encodeURIComponent(item.slug)}` as Href)}
                   >
                     <View style={styles.productImageContainer}>
-                      <CachedImage source={{ uri: item.image }} style={styles.productImage} contentFit="cover" cachePolicy="disk" transition={120} />
+                      <CachedImage source={{ uri: item.image }} style={styles.productImage} contentFit="contain" cachePolicy="disk" transition={120} />
                       {item.discount && (
                         <View style={styles.discountBadge}>
                           <Text style={styles.discountText}>{item.discount}</Text>
@@ -590,7 +590,12 @@ const styles = StyleSheet.create({
   productImageContainer: {
     width: '100%',
     height: verticalScale(130),
-    backgroundColor: '#F1F5F9',
+    padding: scale(7),
+    borderWidth: 1,
+    borderColor: '#E3EFE7',
+    borderBottomWidth: 3,
+    borderBottomColor: '#B9E8CC',
+    backgroundColor: '#FFFFFF',
     borderRadius: scale(12),
     marginBottom: verticalScale(10),
     position: 'relative',

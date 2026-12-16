@@ -46,6 +46,16 @@
   z-index: 99;
 }
 
+.agent-nav { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.agent-nav-title { margin: 0 0 4px 8px; color: #788294; font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.agent-nav-item { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 0 10px; border: 1px solid transparent; border-radius: 9px; color: #a1a1aa; background: transparent; text-align: left; font-size: 12px; font-weight: 700; cursor: pointer; }
+.agent-nav-item:hover { color: #f4f4f5; background: #121418; }
+.agent-nav-item.active { color: #fbbf24; background: #78350f30; border-color: #78350f70; }
+.agent-nav-mark { width: 20px; text-align: center; font-size: 16px; }
+.agent-sidebar-note { margin-top: auto; padding: 13px; border: 1px solid #27272a; border-radius: 10px; background: #121418; }
+.agent-sidebar-note strong { color: #f4f4f5; font-size: 11px; }
+.agent-sidebar-note p { color: #a1a1aa; font-size: 10px; line-height: 1.6; margin: 7px 0 0; }
+
 /* Brand Header */
 .brand {
   display: flex;

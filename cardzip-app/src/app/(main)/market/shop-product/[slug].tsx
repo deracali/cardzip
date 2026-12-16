@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   headerTitle: { color: '#14253A', fontSize: 16, fontWeight: '800' },
   loader: { marginTop: 40 },
   content: { padding: 16, paddingBottom: 36 },
-  productImage: { width: '100%', height: 300, borderRadius: 15, backgroundColor: '#FFFFFF' },
+  productImage: { width: '100%', height: 300, padding: 14, borderRadius: 15, borderWidth: 1, borderColor: '#E3EFE7', borderBottomWidth: 3, borderBottomColor: '#B9E8CC', backgroundColor: '#FFFFFF' },
   imagePlaceholder: { alignItems: 'center', justifyContent: 'center' },
   thumbnails: { gap: 8, marginTop: 10 },
   thumbnailButton: { width: 62, height: 62, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', borderRadius: 9, backgroundColor: '#FFFFFF' },

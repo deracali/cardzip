@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   StyleSheet,
   Text,
   View,
@@ -11,6 +13,9 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Ionicons, Feather, FontAwesome5 } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
+import { getLeads, getServicePrices, getTeam, updateLead } from '../../../services/workspaceStore';
+import { findServiceLabel } from '../../../services/servicePricing';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -22,61 +27,130 @@ const moderateScale = (size: number, factor = 0.5) =>
 
 interface ScheduleCardProps {
   id: string;
+  leadId: string;
   time: string;
-  status: 'CONFIRMED' | 'PENDING QUOTE';
+  status: 'CONFIRMED' | 'PENDING QUOTE' | 'COMPLETED';
   title: string;
   client: string;
   location: string;
   technician: string;
   amount: string;
+  amountNote: string;
   notificationEnabled: boolean;
 }
 
-const SCHEDULE_DATA: ScheduleCardProps[] = [
-  {
-    id: '1',
-    time: '9:00 AM — 10:30 AM',
-    status: 'CONFIRMED',
-    title: 'AC Unit Replacement',
-    client: 'Amara Okafor',
-    location: 'Gra Phase 2, Port Harcourt',
-    technician: 'Engr. Jude',
-    amount: '₦185,000',
-    notificationEnabled: true,
-  },
-  {
-    id: '2',
-    time: '11:00 AM — 12:30 PM',
-    status: 'CONFIRMED',
-    title: 'Compressor Diagnostics',
-    client: 'Tunde Bakare',
-    location: 'Trans Amadi, Port Harcourt',
-    technician: 'Tech Gift',
-    amount: '₦45,000',
-    notificationEnabled: true,
-  },
-  {
-    id: '3',
-    time: '2:00 PM — 3:30 PM',
-    status: 'PENDING QUOTE',
-    title: 'Emergency Leak Repair',
-    client: 'Chidi Benson',
-    location: 'Peter Odili Rd, Port Harcourt',
-    technician: 'Unassigned',
-    amount: 'Pending Quote',
-    notificationEnabled: false,
-  },
-];
+interface StoredLead {
+  id: string;
+  service: string;
+  name: string;
+  location?: string;
+  status: string;
+  value?: number;
+  estimatedPriceMin?: number;
+  estimatedPriceMax?: number;
+  appointmentAt?: string;
+  assignedTech?: string;
+  arrivalNotification?: boolean;
+}
+
+const toSchedule = (lead: StoredLead, servicePrices: Record<string, { min: number | null; max: number | null }>): ScheduleCardProps => {
+  const appointment = lead.appointmentAt ? new Date(lead.appointmentAt) : null;
+  const time = appointment && !Number.isNaN(appointment.getTime())
+    ? appointment.toLocaleString()
+    : 'Needs scheduling';
+  const status = lead.status === 'completed'
+    ? 'COMPLETED'
+    : lead.status === 'booked' ? 'CONFIRMED' : 'PENDING QUOTE';
+
+  const storedEstimate = Number.isFinite(lead.estimatedPriceMin)
+    && Number.isFinite(lead.estimatedPriceMax)
+    && Number(lead.estimatedPriceMin) > 0
+    && Number(lead.estimatedPriceMax) >= Number(lead.estimatedPriceMin);
+  const configuredPrice = servicePrices[findServiceLabel(lead.service)];
+  const estimatedMin = storedEstimate ? lead.estimatedPriceMin : configuredPrice?.min;
+  const estimatedMax = storedEstimate ? lead.estimatedPriceMax : configuredPrice?.max;
+  const hasEstimate = typeof estimatedMin === 'number'
+    && typeof estimatedMax === 'number'
+    && Number.isFinite(estimatedMin)
+    && Number.isFinite(estimatedMax)
+    && Number(estimatedMin) > 0
+    && Number(estimatedMax) >= Number(estimatedMin);
+  const estimateText = hasEstimate
+    ? `Est. ₦${Number(estimatedMin).toLocaleString('en-NG')}–₦${Number(estimatedMax).toLocaleString('en-NG')}`
+    : '';
+  const amount = lead.value
+    ? `₦${lead.value.toLocaleString('en-NG')}`
+    : estimateText || 'Quote Needed';
+
+  return {
+    id: lead.id,
+    leadId: lead.id,
+    time,
+    status,
+    title: lead.service,
+    client: lead.name,
+    location: lead.location || 'Location not provided',
+    technician: lead.assignedTech || 'Unassigned',
+    amount,
+    amountNote: lead.value
+      ? 'Recorded job value'
+      : estimateText
+        ? 'Demo estimate; confirm final quote'
+        : 'No service price configured',
+    notificationEnabled: Boolean(lead.arrivalNotification),
+  };
+};
 
 export default function ScheduleDispatchScreen() {
-  const [schedules, setSchedules] = useState<ScheduleCardProps[]>(SCHEDULE_DATA);
+  const [schedules, setSchedules] = useState<ScheduleCardProps[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const loadSchedules = useCallback(async () => {
+    try {
+      const [leads, servicePrices] = await Promise.all([getLeads(), getServicePrices()]);
+      setSchedules((leads as StoredLead[]).map((lead) => toSchedule(lead, servicePrices)));
+      setError('');
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Could not load dispatch jobs.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useFocusEffect(useCallback(() => { void loadSchedules(); }, [loadSchedules]));
 
-  const toggleNotification = (id: string) => {
-    setSchedules((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, notificationEnabled: !item.notificationEnabled } : item
-      )
-    );
+  const toggleNotification = async (item: ScheduleCardProps) => {
+    try {
+      await updateLead(item.leadId, { arrivalNotification: !item.notificationEnabled });
+      await loadSchedules();
+    } catch (updateError) {
+      Alert.alert('Could not update notification', updateError instanceof Error ? updateError.message : 'Try again.');
+    }
+  };
+
+  const markCompleted = async (item: ScheduleCardProps) => {
+    try {
+      await updateLead(item.leadId, { status: 'completed' });
+      await loadSchedules();
+    } catch (updateError) {
+      Alert.alert('Could not complete job', updateError instanceof Error ? updateError.message : 'Try again.');
+    }
+  };
+
+  const assignTechnician = async (item: ScheduleCardProps) => {
+    try {
+      const team = await getTeam();
+      const available = team.find((member: { available: boolean; name: string }) =>
+        member.available && member.name !== item.technician
+      ) || team.find((member: { available: boolean }) => member.available);
+      if (!available) {
+        Alert.alert('No technician available', 'Add a technician or mark a team member as available in Team settings.');
+        return;
+      }
+      await updateLead(item.leadId, { assignedTech: available.name });
+      await loadSchedules();
+    } catch (assignError) {
+      Alert.alert('Could not assign technician', assignError instanceof Error ? assignError.message : 'Try again.');
+    }
   };
 
   return (
@@ -92,12 +166,16 @@ export default function ScheduleDispatchScreen() {
 
         {/* Date Picker Selector */}
         <TouchableOpacity style={styles.dateSelector} activeOpacity={0.8}>
-          <Text style={styles.dateText}>Today — Tue, Sep 5</Text>
+          <Text style={styles.dateText}>Today — {new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</Text>
           <Feather name="calendar" size={scaleWidth(16)} color="#FF9F0A" />
         </TouchableOpacity>
+        <Text style={styles.demoNote}>Arrival reminder preferences are stored locally; this demo does not send notifications.</Text>
 
         {/* Schedule List */}
         <View style={styles.listContainer}>
+          {loading ? <ActivityIndicator color="#FF9F0A" style={{ marginVertical: 24 }} /> : null}
+          {error ? <Text style={{ color: '#FF8585' }}>{error}</Text> : null}
+          {!loading && !error && schedules.length === 0 ? <Text style={styles.emptyText}>No leads to dispatch yet. New requests will appear here.</Text> : null}
           {schedules.map((item) => (
             <View key={item.id} style={styles.card}>
               {/* Card Header: Time & Status Badge */}
@@ -110,7 +188,7 @@ export default function ScheduleDispatchScreen() {
                 <View
                   style={[
                     styles.statusBadge,
-                    item.status === 'CONFIRMED'
+                    item.status !== 'PENDING QUOTE'
                       ? styles.statusConfirmedBg
                       : styles.statusPendingBg,
                   ]}
@@ -118,7 +196,7 @@ export default function ScheduleDispatchScreen() {
                   <Text
                     style={[
                       styles.statusText,
-                      item.status === 'CONFIRMED'
+                      item.status !== 'PENDING QUOTE'
                         ? styles.statusConfirmedText
                         : styles.statusPendingText,
                     ]}
@@ -143,14 +221,17 @@ export default function ScheduleDispatchScreen() {
                   <Text style={styles.techName}>{item.technician}</Text>
                 </View>
 
-                <Text
-                  style={[
-                    styles.amountText,
-                    item.status === 'PENDING QUOTE' && styles.pendingAmountText,
-                  ]}
-                >
-                  {item.amount}
-                </Text>
+                <View style={styles.amountBlock}>
+                  <Text
+                    style={[
+                      styles.amountText,
+                      item.status === 'PENDING QUOTE' && styles.pendingAmountText,
+                    ]}
+                  >
+                    {item.amount}
+                  </Text>
+                  <Text style={styles.amountNote}>{item.amountNote}</Text>
+                </View>
               </View>
 
               {/* Arrival Notification Toggle */}
@@ -158,13 +239,23 @@ export default function ScheduleDispatchScreen() {
                 <Text style={styles.notificationText}>Arrival Notification</Text>
                 <Switch
                   value={item.notificationEnabled}
-                  onValueChange={() => toggleNotification(item.id)}
+                  onValueChange={() => void toggleNotification(item)}
                   trackColor={{ false: '#26262E', true: '#10B981' }}
                   thumbColor="#FFFFFF"
                   ios_backgroundColor="#26262E"
                   style={styles.switchStyle}
                 />
               </View>
+              {!item.technician || item.technician === 'Unassigned' ? (
+                <TouchableOpacity style={styles.completeButton} onPress={() => void assignTechnician(item)}>
+                  <Text style={styles.completeButtonText}>Assign available technician</Text>
+                </TouchableOpacity>
+              ) : null}
+              {item.status !== 'COMPLETED' ? (
+                <TouchableOpacity style={styles.completeButton} onPress={() => void markCompleted(item)}>
+                  <Text style={styles.completeButtonText}>Mark job complete</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ))}
         </View>
@@ -297,6 +388,16 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(13.5),
     fontWeight: '800',
   },
+  amountBlock: {
+    alignItems: 'flex-end',
+    flexShrink: 1,
+  },
+  amountNote: {
+    color: '#818792',
+    fontSize: moderateScale(8.5),
+    marginTop: scaleHeight(3),
+    textAlign: 'right',
+  },
   pendingAmountText: {
     color: '#F59E0B',
     fontSize: moderateScale(12.5),
@@ -311,6 +412,29 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     fontSize: moderateScale(11.5),
     fontWeight: '500',
+  },
+  emptyText: {
+    color: '#9298A2',
+    paddingVertical: scaleHeight(20),
+    fontSize: moderateScale(12),
+  },
+  demoNote: {
+    color: '#777E89',
+    fontSize: moderateScale(9),
+    marginTop: -scaleHeight(10),
+    marginBottom: scaleHeight(10),
+  },
+  completeButton: {
+    alignItems: 'center',
+    backgroundColor: '#22222A',
+    borderRadius: scaleWidth(8),
+    marginTop: scaleHeight(8),
+    paddingVertical: scaleHeight(9),
+  },
+  completeButtonText: {
+    color: '#D1D5DB',
+    fontSize: moderateScale(11),
+    fontWeight: '700',
   },
   switchStyle: {
     transform: [

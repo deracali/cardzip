@@ -84,7 +84,7 @@ export default function TabsLayout() {
               style={styles.fabContainer}
               onPress={() => {
                 // Navigate or trigger a create modal action
-                router.push('/create');
+                router.push('/(main)/pages/CreateProjectScreen');
               }}
             >
               <View
@@ -105,7 +105,22 @@ export default function TabsLayout() {
         }}
       />
 
-      {/* 4. Analytics Screen */}
+      <Tabs.Screen
+        name="assets"
+        options={{
+          href: null,
+          title: 'Assets',
+          tabBarIcon: ({ focused, color }) => (
+            <Ionicons
+              name={focused ? 'documents' : 'documents-outline'}
+              size={iconSize}
+              color={color}
+            />
+          ),
+        }}
+      />
+
+      {/* 5. Analytics Screen */}
       <Tabs.Screen
         name="analytics"
         options={{
@@ -120,7 +135,7 @@ export default function TabsLayout() {
         }}
       />
 
-      {/* 5. Settings Screen */}
+      {/* 6. Settings Screen */}
       <Tabs.Screen
         name="settings"
         options={{

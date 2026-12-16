@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
+  Linking,
   StyleSheet,
   Text,
   View,
@@ -9,11 +12,13 @@ import {
   StatusBar,
   Dimensions,
 } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import {
   Ionicons,
   MaterialCommunityIcons,
   FontAwesome5,
 } from '@expo/vector-icons';
+import { getBusinessProfile, getLeads, updateLead } from '../../../services/workspaceStore';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -24,50 +29,71 @@ const moderateScale = (size: number, factor = 0.5) =>
   size + (scaleWidth(size) - size) * factor;
 
 interface FeedCardProps {
+  id: string;
+  phone: string;
   category: string;
-  categoryBg: string;
-  categoryColor: string;
   channel: string;
-  channelIcon: string;
   name: string;
   description: string;
   responseTime: string;
+  priority: string;
+  status: string;
 }
 
-const FEED_DATA: FeedCardProps[] = [
-  {
-    category: 'EMERGENCY PIPE LEAK',
-    categoryBg: 'rgba(239, 68, 68, 0.15)',
-    categoryColor: '#EF4444',
-    channel: 'SMS',
-    channelIcon: 'chatbox-outline',
-    name: 'Chidi Benson',
-    description: 'Water gushing from bathroom ceiling. Needs plumber...',
-    responseTime: '1.4s',
-  },
-  {
-    category: 'AC INSTALLATION QUOTE',
-    categoryBg: 'rgba(217, 119, 6, 0.2)',
-    categoryColor: '#F59E0B',
-    channel: 'WhatsApp',
-    channelIcon: 'logo-whatsapp',
-    name: 'Amara Okafor',
-    description: 'Need estimate for installing 3 split-unit ACs in Gra Ph...',
-    responseTime: '0.9s',
-  },
-  {
-    category: 'ROUTINE MAINTENANCE',
-    categoryBg: 'rgba(16, 185, 129, 0.15)',
-    categoryColor: '#10B981',
-    channel: 'Google',
-    channelIcon: 'logo-google',
-    name: 'Tunde Bakare',
-    description: 'Scheduled AC filter servicing request via Google Loc...',
-    responseTime: '2.1s',
-  },
-];
+interface StoredLead {
+  id: string;
+  phone: string;
+  service: string;
+  channel: string;
+  name: string;
+  summary: string;
+  priority: string;
+  status: string;
+}
 
-export default function App() {
+const toFeedLead = (lead: StoredLead): FeedCardProps => ({
+  id: lead.id,
+  phone: lead.phone,
+  category: lead.service,
+  channel: lead.channel,
+  name: lead.name,
+  description: lead.summary,
+  responseTime: 'under 1 min',
+  priority: lead.priority,
+  status: lead.status,
+});
+
+export default function RadarScreen() {
+  const router = useRouter();
+  const [leads, setLeads] = useState<FeedCardProps[]>([]);
+  const [businessName, setBusinessName] = useState('');
+  const [serviceArea, setServiceArea] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const loadLeads = useCallback(async () => {
+    try {
+      const [saved, profile] = await Promise.all([getLeads(), getBusinessProfile()]);
+      setLeads((saved as StoredLead[]).map(toFeedLead));
+      setBusinessName(profile.businessName);
+      setServiceArea(profile.serviceArea);
+      setError('');
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Could not load the live lead feed.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useFocusEffect(useCallback(() => { void loadLeads(); }, [loadLeads]));
+
+  const takeOver = async (lead: FeedCardProps) => {
+    try {
+      const next = await updateLead(lead.id, { status: 'contacted', humanTakeover: true });
+      setLeads((next as StoredLead[]).map(toFeedLead));
+    } catch (updateError) {
+      Alert.alert('Could not take over lead', updateError instanceof Error ? updateError.message : 'Try again.');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#0A0A0C" />
@@ -79,40 +105,43 @@ export default function App() {
         {/* Header Section */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.title}>Apex HVAC</Text>
-            <Text style={styles.subtitle}>Port Harcourt</Text>
+            <Text style={styles.title}>{businessName || 'Your business'}</Text>
+            <Text style={styles.subtitle}>{serviceArea || 'Local service area'}</Text>
           </View>
           <View style={styles.statusBadge}>
             <View style={styles.activeDot} />
-            <Text style={styles.statusText}>ACTIVE - 0.8s avg</Text>
+            <Text style={styles.statusText}>LOCAL DEMO · {leads.length} leads</Text>
           </View>
         </View>
 
         {/* Highlight Stats Banner */}
         <View style={styles.statsBanner}>
           <MaterialCommunityIcons name="lightning-bolt" size={scaleWidth(16)} color="#F59E0B" />
-          <Text style={styles.statsText}>98% Contacted Under 60s</Text>
+          <Text style={styles.statsText}>{leads.filter((lead) => lead.status !== 'new').length} leads already followed up</Text>
         </View>
 
         {/* Live Feed Header */}
         <View style={styles.feedHeader}>
           <View style={styles.liveDot} />
-          <Text style={styles.feedTitle}>LIVE INBOUND FEED</Text>
+          <Text style={styles.feedTitle}>LEAD FEED</Text>
         </View>
 
         {/* Feed Cards */}
-        {FEED_DATA.map((item, index) => (
-          <View key={index} style={styles.card}>
+        {error ? <Text style={{ color: '#FF8585', marginBottom: 10 }}>{error}</Text> : null}
+        {loading ? <ActivityIndicator color="#FF9F0A" style={{ marginVertical: 28 }} /> : null}
+        {!loading && leads.length === 0 ? <Text style={{ color: '#9298A2', paddingVertical: 24 }}>No leads yet. Open the Leads tab to add a customer request.</Text> : null}
+        {leads.map((item) => (
+          <View key={item.id} style={styles.card}>
             {/* Top Bar inside Card */}
             <View style={styles.cardHeader}>
-              <View style={[styles.categoryBadge, { backgroundColor: item.categoryBg }]}>
-                <Text style={[styles.categoryText, { color: item.categoryColor }]}>
+              <View style={[styles.categoryBadge, item.priority === 'urgent' && { backgroundColor: 'rgba(239,68,68,0.15)' }]}>
+                <Text style={[styles.categoryText, item.priority === 'urgent' && { color: '#EF4444' }]}>
                   {item.category}
                 </Text>
               </View>
               <View style={styles.channelBadge}>
                 <Ionicons
-                  name={item.channelIcon as any}
+                  name="chatbox-outline"
                   size={scaleWidth(12)}
                   color="#9CA3AF"
                   style={styles.channelIcon}
@@ -123,8 +152,8 @@ export default function App() {
 
             {/* Content Details */}
             <Text style={styles.clientName}>{item.name}</Text>
-            <Text style={styles.description} numberOfLines={1}>
-              {item.description}
+            <Text style={styles.description} numberOfLines={2}>
+              {item.description || 'New service request. Review the customer details.'}
             </Text>
 
             {/* Auto-Responded Metric */}
@@ -135,22 +164,25 @@ export default function App() {
                 color="#F59E0B"
               />
               <Text style={styles.metricText}>
-                Auto-Responded in <Text style={styles.metricBold}>{item.responseTime}</Text>
+                Status: <Text style={styles.metricBold}>{item.status.toUpperCase()}</Text>
               </Text>
             </View>
 
             {/* Action Buttons */}
             <View style={styles.actionRow}>
-              <TouchableOpacity style={[styles.btn, styles.btnPrimary]}>
+              <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={() => {
+                if (!item.phone) return Alert.alert('Phone number missing', 'Add a phone number to this lead first.');
+                void Linking.openURL(`tel:${item.phone}`).catch(() => Alert.alert('Could not start the call', 'Check that your device supports phone calls.'));
+              }}>
                 <Text style={styles.btnPrimaryText}>Call</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={[styles.btn, styles.btnSecondary]}>
+              <TouchableOpacity style={[styles.btn, styles.btnSecondary]} onPress={() => router.push({ pathname: '/inbox', params: { leadId: item.id } })}>
                 <Text style={styles.btnSecondaryText}>Chat</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={[styles.btn, styles.btnSecondary]}>
-                <Text style={styles.btnSecondaryText}>Take Over</Text>
+              <TouchableOpacity style={[styles.btn, styles.btnSecondary]} onPress={() => void takeOver(item)}>
+                <Text style={styles.btnSecondaryText}>{item.status === 'contacted' ? 'In progress' : 'Take Over'}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -159,11 +191,11 @@ export default function App() {
 
       {/* Floating Bottom Action Card */}
       <View style={styles.floatingContainer}>
-        <TouchableOpacity style={styles.floatingCard} activeOpacity={0.9}>
+        <TouchableOpacity style={styles.floatingCard} activeOpacity={0.9} onPress={() => router.push('/assistant')}>
           <View style={styles.floatingTextContainer}>
             <Text style={styles.floatingTitle}>Ring warm lead now</Text>
             <Text style={styles.floatingSubtitle} numberOfLines={1}>
-              AI Agent is holding the line with Tunde...
+              Create and qualify a service lead
             </Text>
           </View>
           <View style={styles.phoneIconCircle}>
