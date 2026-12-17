@@ -71,15 +71,25 @@ export default function CommunitySellerInbox({ user, listingId, placement = 'pag
       <button
         className="community-seller-inbox-toggle"
         type="button"
+        aria-label={placement === 'header' ? 'Open chats' : undefined}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
       >
         <MessageCircle size={17} />
-        <span>{placement === 'header' ? 'Chats' : listingId ? 'Chat buyer' : 'Seller chats'}</span>
-        <span className="community-seller-inbox-count" aria-label={`${conversations.length} chats`}>
-          {conversations.length}
-        </span>
-        {unreadCount > 0 && <span className="community-seller-inbox-unread" aria-label={`${unreadCount} unread messages`}>{unreadCount}</span>}
+        {placement === 'header' && unreadCount > 0 && (
+          <span className="community-seller-inbox-header-count" aria-label={`${unreadCount} unread messages`}>
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
+        {placement !== 'header' && <span>{listingId ? 'Chat buyer' : 'Seller chats'}</span>}
+        {placement !== 'header' && (
+          <>
+            <span className="community-seller-inbox-count" aria-label={`${conversations.length} chats`}>
+              {conversations.length}
+            </span>
+            {unreadCount > 0 && <span className="community-seller-inbox-unread" aria-label={`${unreadCount} unread messages`}>{unreadCount}</span>}
+          </>
+        )}
       </button>
       {open && (
         <div className="community-seller-inbox-panel">

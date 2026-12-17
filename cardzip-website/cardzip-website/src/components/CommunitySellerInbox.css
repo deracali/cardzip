@@ -1,6 +1,7 @@
 .community-seller-inbox { position: relative; z-index: 5; margin: 0 0 18px; }
 .community-seller-inbox--header { margin: 0; }
-.community-seller-inbox--header .community-seller-inbox-toggle { min-height: 38px; }
+.community-seller-inbox--header .community-seller-inbox-toggle { position: relative; width: 38px; min-height: 38px; justify-content: center; padding: 0; }
+.community-seller-inbox-header-count { position: absolute; top: -5px; right: -6px; display: grid; min-width: 18px; height: 18px; place-items: center; padding: 0 4px; box-sizing: border-box; border: 2px solid #0b1120; border-radius: 999px; background: #ef4444; color: #fff; font-size: 9px; font-weight: 850; line-height: 1; }
 .community-seller-inbox--header .community-seller-inbox-panel { right: 0; left: auto; }
 .community-seller-inbox-toggle { display: inline-flex; min-height: 38px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #c9ddd1; border-radius: 9px; background: #fff; color: #087a4c; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
 .community-seller-inbox-toggle:hover { background: #eff8f2; }
