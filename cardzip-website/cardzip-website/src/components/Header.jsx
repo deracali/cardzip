@@ -21,6 +21,7 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuRef = useRef(null)
   const menuToggleRef = useRef(null)
+  const mobileMenuToggleRef = useRef(null)
   const [walletBalance, setWalletBalance] = useState(null)
   const [walletError, setWalletError] = useState('')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -156,11 +157,20 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
     if (!isMenuOpen) return undefined
     const closeOnOutsidePointer = (event) => {
       if (!(event.target instanceof Node)) return
-      if (menuRef.current?.contains(event.target) || menuToggleRef.current?.contains(event.target)) return
+      if (menuRef.current?.contains(event.target)
+        || menuToggleRef.current?.contains(event.target)
+        || mobileMenuToggleRef.current?.contains(event.target)) return
       setIsMenuOpen(false)
     }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setIsMenuOpen(false)
+    }
     document.addEventListener('pointerdown', closeOnOutsidePointer)
-    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePointer)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
   }, [isMenuOpen])
 
   return (
@@ -244,6 +254,7 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
           Create Store
         </button>
         <button
+          ref={mobileMenuToggleRef}
           type="button"
           className="mobile-nav-toggle"
           aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
