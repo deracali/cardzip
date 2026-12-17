@@ -328,20 +328,38 @@
   }
 
   .mobile-create-store {
-    display: inline-flex;
+    display: none;
+  }
+
+  .header-main-row {
+    width: 100%;
+  }
+
+  .header-brand {
+    flex: 0 0 auto;
+  }
+
+  .header-actions {
+    min-width: 0;
+  }
+
+  .header-actions .wallet-balance {
+    display: none;
+  }
+
+  .header-actions .community-seller-inbox-toggle {
+    width: 34px;
     min-height: 34px;
-    align-items: center;
     justify-content: center;
-    padding: 0 10px;
-    border: 0;
-    border-radius: 8px;
-    background: #10b981;
-    color: #052e25;
-    font: inherit;
-    font-size: 11px;
-    font-weight: 750;
-    white-space: nowrap;
-    cursor: pointer;
+    padding: 0;
+  }
+
+  .header-actions .community-seller-inbox-toggle > span:not(.community-seller-inbox-count):not(.community-seller-inbox-unread) {
+    display: none;
+  }
+
+  .dashboard-btn {
+    display: none;
   }
   
   .rate-indicator {
