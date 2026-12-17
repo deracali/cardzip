@@ -155,20 +155,11 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
 
   useEffect(() => {
     if (!isMenuOpen) return undefined
-    const closeOnOutsidePointer = (event) => {
-      if (!(event.target instanceof Node)) return
-      if (menuRef.current?.contains(event.target)
-        || menuToggleRef.current?.contains(event.target)
-        || mobileMenuToggleRef.current?.contains(event.target)) return
-      setIsMenuOpen(false)
-    }
     const closeOnEscape = (event) => {
       if (event.key === 'Escape') setIsMenuOpen(false)
     }
-    document.addEventListener('pointerdown', closeOnOutsidePointer)
     document.addEventListener('keydown', closeOnEscape)
     return () => {
-      document.removeEventListener('pointerdown', closeOnOutsidePointer)
       document.removeEventListener('keydown', closeOnEscape)
     }
   }, [isMenuOpen])
