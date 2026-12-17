@@ -56,7 +56,10 @@ export async function apiRequest(path, { method = 'GET', body, auth = true } = {
       ...(body !== undefined ? { body: isFormData ? body : JSON.stringify(body) } : {}),
     })
   } catch (error) {
-    throw new Error(`Could not connect to Cardzip API at ${API_BASE_URL}: ${error.message}`, { cause: error })
+    const reason = error instanceof Error && error.message?.trim()
+      ? error.message.trim().replace(/https?:\/\/[^\s]+/gi, '').replace(/\s{2,}/g, ' ').trim()
+      : 'The connection was interrupted.'
+    throw new Error(`Could not reach Cardzip: ${reason || 'the connection was interrupted.'}`, { cause: error })
   }
   const result = await response.json().catch(() => ({}))
   notifyWalletChanged(path, method)
@@ -65,7 +68,12 @@ export async function apiRequest(path, { method = 'GET', body, auth = true } = {
     const providerMessage = typeof details === 'string'
       ? details
       : details?.response_description || details?.message || details?.error
-    const requestError = new Error(result.message || providerMessage || result.error || `Request failed (${response.status}).`)
+    const requestError = new Error(
+      result.message
+      || providerMessage
+      || result.error
+      || (response.statusText ? `${response.statusText} (${response.status}).` : `The server returned ${response.status}.`),
+    )
     requestError.status = response.status
     requestError.data = result.data ?? details
     throw requestError
@@ -142,7 +150,10 @@ export const userApi = {
         },
       })
     } catch (error) {
-      throw new Error(`Could not connect to Cardzip API at ${API_BASE_URL}: ${error.message}`, { cause: error })
+      const reason = error instanceof Error && error.message?.trim()
+        ? error.message.trim().replace(/https?:\/\/[^\s]+/gi, '').replace(/\s{2,}/g, ' ').trim()
+        : 'The connection was interrupted.'
+      throw new Error(`Could not reach Cardzip: ${reason || 'the connection was interrupted.'}`, { cause: error })
     }
     if (!response.ok) {
       const result = await response.json().catch(() => ({}))

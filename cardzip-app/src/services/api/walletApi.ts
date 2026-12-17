@@ -1,6 +1,7 @@
 import { WalletBalance, WalletTransaction } from '../../types/wallet';
 import { PaginatedList, PaginationInfo } from '../../types/pagination';
 import { API_BASE_URL } from './config';
+import { connectionReason } from './httpError';
 
 const defaultPagination = (page: number, limit: number, totalItems: number): PaginationInfo => ({
   page,
@@ -12,17 +13,26 @@ const defaultPagination = (page: number, limit: number, totalItems: number): Pag
 });
 
 const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch (error) {
+    throw new Error(`Could not reach Cardzip: ${connectionReason(error)}`);
+  }
 
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    const message = body && typeof body === 'object' && 'message' in body ? String(body.message) : `Request failed (${response.status})`;
+    const message = body && typeof body === 'object' && 'message' in body
+      ? String(body.message)
+      : response.statusText
+        ? `${response.statusText} (${response.status})`
+        : `The server returned ${response.status}.`;
     throw new Error(message);
   }
 

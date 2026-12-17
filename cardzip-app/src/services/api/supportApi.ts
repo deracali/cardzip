@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './config';
+import { connectionReason, responseReason } from './httpError';
 
 export interface SupportMessage {
   _id: string;
@@ -21,20 +22,23 @@ interface DataResponse<T> {
 }
 
 const request = async <T>(token: string, path: string, method = 'GET', body?: object): Promise<T> => {
-  const response = await fetch(`${API_BASE_URL}/api/support/requests${path}`, {
-    method,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      Authorization: ['Bearer', token].join(' '),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/support/requests${path}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: ['Bearer', token].join(' '),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch (error) {
+    throw new Error(`Could not reach Cardzip: ${connectionReason(error)}`);
+  }
   const result: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const message = result && typeof result === 'object' && 'message' in result
-      ? String(result.message)
-      : `Request failed (${response.status})`;
+    const message = responseReason(result, response);
     throw new Error(message);
   }
   return result as T;

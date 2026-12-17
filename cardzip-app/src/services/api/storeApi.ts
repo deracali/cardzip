@@ -2,6 +2,7 @@ import { CommunityListing, CommunityListingReview, CommunityListingReviewSummary
 import { Platform } from 'react-native';
 import { PaginatedList, PaginationInfo } from '../../types/pagination';
 import { API_BASE_URL } from './config';
+import { connectionReason } from './httpError';
 import type { StorefrontPreferences } from '../../services/storePreferences';
 import type {
   CreateShopAppointmentPayload,
@@ -24,15 +25,22 @@ const defaultPagination = (page: number, limit: number, totalItems: number): Pag
 });
 
 const requestList = async <T>(path: string, page: number, limit: number, init?: RequestInit): Promise<PaginatedList<T>> => {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    });
+  } catch (error) {
+    throw new Error(`Could not reach Cardzip: ${connectionReason(error)}`);
+  }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     const message = body && typeof body === 'object' && 'message' in body
       ? String(body.message)
-      : `Request failed (${response.status})`;
+      : response.statusText
+        ? `${response.statusText} (${response.status})`
+        : `The server returned ${response.status}.`;
     throw new Error(message);
   }
 
@@ -48,8 +56,10 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
     ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
     ...(init?.headers ?? {}),
   };
-  const response = isFormData
-    ? await new Promise<Response>((resolve, reject) => {
+  let response: Response;
+  try {
+    response = isFormData
+      ? await new Promise<Response>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open(init?.method ?? 'POST', `${API_BASE_URL}${path}`);
       Object.entries(headers).forEach(([name, value]) => xhr.setRequestHeader(name, String(value)));
@@ -58,12 +68,19 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
       xhr.ontimeout = () => reject(new Error('File upload timed out.'));
       xhr.timeout = 60000;
       xhr.send(init?.body as XMLHttpRequestBodyInit);
-    })
-    : await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+      })
+      : await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+  } catch (error) {
+    throw new Error(`Could not reach Cardzip: ${connectionReason(error)}`);
+  }
 
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    const message = body && typeof body === 'object' && 'message' in body ? String(body.message) : `Request failed (${response.status})`;
+    const message = body && typeof body === 'object' && 'message' in body
+      ? String(body.message)
+      : response.statusText
+        ? `${response.statusText} (${response.status})`
+        : `The server returned ${response.status}.`;
     throw new Error(message);
   }
 

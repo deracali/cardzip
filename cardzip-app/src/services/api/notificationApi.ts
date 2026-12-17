@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './config';
+import { connectionReason, responseReason } from './httpError';
 
 export interface UserNotification {
   _id: string;
@@ -21,19 +22,22 @@ interface NotificationItemResponse {
 }
 
 const request = async (token: string, path: string, method = 'GET'): Promise<unknown> => {
-  const response = await fetch(`${API_BASE_URL}/api/notifications${path}`, {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/notifications${path}`, {
     method,
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
       Authorization: ['Bearer', token].join(' '),
     },
-  });
+    });
+  } catch (error) {
+    throw new Error(`Could not reach Cardzip: ${connectionReason(error)}`);
+  }
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const message = body && typeof body === 'object' && 'message' in body
-      ? String(body.message)
-      : `Request failed (${response.status})`;
+    const message = responseReason(body, response);
     throw new Error(message);
   }
   return body;

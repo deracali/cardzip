@@ -17,7 +17,7 @@ const notificationIconByCategory = {
 const getNotificationIcon = (category) => notificationIconByCategory[category] || BellRing
 
 
-export default function Header({ currentTab = 'home', routeKey, onSelectTab, onOpenDashboard, onOpenWallet, user, featureSettings }) {
+export default function Header({ currentTab = 'home', routeKey, onSelectTab, onOpenDashboard, onOpenWallet, onLogout, user, featureSettings }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuRef = useRef(null)
   const menuToggleRef = useRef(null)
@@ -204,6 +204,24 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
           >
             Log in
           </button>
+        )}
+        {getUserToken() && (
+          <>
+            <button
+              type="button"
+              className="nav-btn mobile-account-action"
+              onClick={() => { setIsMenuOpen(false); onOpenDashboard?.() }}
+            >
+              Dashboard
+            </button>
+            <button
+              type="button"
+              className="nav-btn mobile-account-action"
+              onClick={() => { setIsMenuOpen(false); onLogout?.() }}
+            >
+              Log out
+            </button>
+          </>
         )}
       </nav>
 

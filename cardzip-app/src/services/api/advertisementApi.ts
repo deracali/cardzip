@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './config';
+import { connectionReason, responseReason } from './httpError';
 
 export interface AdPlacement {
   key: string;
@@ -55,18 +56,23 @@ export interface PushAdCampaign {
 }
 
 const request = async <T>(path: string, token?: string, init?: RequestInit): Promise<T> => {
-  const response = await fetch(`${API_BASE_URL}/api/store${path}`, {
-    ...init,
-    headers: {
-      Accept: 'application/json',
-      ...(init?.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/store${path}`, {
+      ...init,
+      headers: {
+        Accept: 'application/json',
+        ...(init?.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch (error) {
+    throw new Error(`Could not reach Cardzip: ${connectionReason(error)}`);
+  }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    const message = body && typeof body === 'object' && 'message' in body ? String(body.message) : `Request failed (${response.status}).`;
+    const message = responseReason(body, response);
     throw new Error(message);
   }
   return body.data as T;
