@@ -132,17 +132,20 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
     }
   }
 
-  const navItems = [
+  const primaryNavItems = [
     { id: 'home', label: 'Home' },
     { id: 'about', label: 'About' },
-    { id: 'gift-cards', label: 'Gift Cards' },
-    ...(featureSettings?.esimEnabled === false ? [] : [{ id: 'esim', label: 'Virtual Numbers' }]),
     { id: 'shop', label: 'Shop' },
-    { id: 'create-store', label: 'Create Store' },
-    ...(getUserToken() ? [{ id: 'my-store', label: 'My Store' }] : []),
     { id: 'bills', label: 'Bills' },
     { id: 'wallet', label: 'Wallet' },
   ]
+  const secondaryNavItems = [
+    { id: 'gift-cards', label: 'Gift Cards' },
+    ...(featureSettings?.esimEnabled === false ? [] : [{ id: 'esim', label: 'Virtual Numbers' }]),
+    { id: 'create-store', label: 'Create Store' },
+    ...(getUserToken() ? [{ id: 'my-store', label: 'My Store' }] : []),
+  ]
+  const navItems = [...primaryNavItems, ...secondaryNavItems]
 
   const selectTab = (tab) => {
     onSelectTab?.(tab)
@@ -162,6 +165,7 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
 
   return (
     <header className={`cardzip-header ${isMenuOpen ? 'menu-open' : ''}`}>
+      <div className="header-main-row">
       {/* Left: Brand Logo */}
       <div 
         className="header-brand" 
@@ -184,7 +188,7 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
           <button
             key={item.id}
             type="button"
-            className={`nav-btn ${currentTab === item.id ? 'active' : ''}`}
+            className={`nav-btn ${secondaryNavItems.some((secondaryItem) => secondaryItem.id === item.id) ? 'header-nav-secondary-item' : ''} ${currentTab === item.id ? 'active' : ''}`}
             onClick={() => selectTab(item.id)}
           >
             {item.label}
@@ -249,6 +253,19 @@ export default function Header({ currentTab = 'home', routeKey, onSelectTab, onO
           {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
+      </div>
+      <nav className="header-subnav" aria-label="Marketplace and account navigation">
+        {secondaryNavItems.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`header-subnav-btn ${currentTab === item.id ? 'active' : ''}`}
+            onClick={() => selectTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
       {notificationsOpen && createPortal(<div className="site-notification-backdrop" onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           setNotificationsOpen(false)

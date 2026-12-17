@@ -1,14 +1,18 @@
 .cardzip-header {
   position: relative;
   z-index: 20;
+  width: 100%;
+  background-color: #0b1120;
+  color: #ffffff;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  box-sizing: border-box;
+}
+
+.header-main-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #0b1120;
   padding: 12px 32px;
-  width: 100%;
-  color: #ffffff;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   box-sizing: border-box;
 }
 
@@ -55,7 +59,43 @@
 .header-nav {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 22px;
+}
+
+.header-nav-secondary-item {
+  display: none;
+}
+
+.header-subnav {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 0 32px;
+  border-top: 1px solid #1e293b;
+  background: #0e1729;
+  box-sizing: border-box;
+}
+
+.header-subnav-btn {
+  align-self: stretch;
+  border: 0;
+  background: transparent;
+  color: #a7b3c4;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.header-subnav-btn:hover,
+.header-subnav-btn.active {
+  color: #6ee7b7;
+}
+
+.header-subnav-btn.active {
+  box-shadow: inset 0 -2px #10b981;
 }
 
 .nav-btn {
@@ -99,22 +139,26 @@
   white-space: nowrap;
 }
 
-@media (max-width: 1250px) and (min-width: 901px) {
-  .cardzip-header {
+@media (max-width: 1250px) and (min-width: 1101px) {
+  .header-main-row {
     padding-right: 18px;
     padding-left: 18px;
   }
 
   .header-nav {
-    gap: 14px;
+    gap: 12px;
   }
 
   .nav-btn {
-    font-size: 12px;
+    font-size: 11px;
   }
 
   .header-actions {
     gap: 12px;
+  }
+
+  .header-subnav {
+    gap: 20px;
   }
 }
 
@@ -223,9 +267,13 @@
 }
 
 /* Responsive collapse for small screens */
-@media (max-width: 900px) {
-  .cardzip-header {
+@media (max-width: 1100px) {
+  .header-main-row {
     padding: 12px 16px;
+  }
+
+  .header-subnav {
+    display: none;
   }
 
   .brand-title {
@@ -254,6 +302,10 @@
   .header-nav.open .nav-btn {
     padding: 12px 8px;
     text-align: left;
+  }
+
+  .header-nav.open .header-nav-secondary-item {
+    display: block;
   }
 
   .header-nav.open .mobile-login-btn {
